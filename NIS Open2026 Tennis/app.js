@@ -219,37 +219,6 @@ poster.onpointermove=e=>{
   poster.style.setProperty('--y',((e.clientY-r.top)/r.height-.5)*12+'px');
 };
 poster.onpointerleave=()=>{poster.style.setProperty('--x','0px');poster.style.setProperty('--y','0px')};
-// Проверка подключения к Supabase
-async function testConnection() {
-    try {
-        const response = await fetch(
-            `${season.url}/rest/v1/tournaments?season=eq.${season.year}&select=id,name,registration_open`,
-            {
-                headers: {
-                    apikey: season.key
-                }
-            }
-        );
 
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
-        }
-
-        const data = await response.json();
-
-        if (!data.length) {
-            console.warn("Турнир не найден");
-            return;
-        }
-
-        console.log("✅ Supabase подключен!");
-        console.log("Турнир:", data[0].name);
-        console.log("ID:", data[0].id);
-        console.log("Регистрация открыта:", data[0].registration_open);
-
-    } catch (error) {
-        console.error("❌ Ошибка подключения:", error.message);
-    }
-}
 
 testConnection();
