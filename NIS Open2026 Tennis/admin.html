@@ -614,7 +614,7 @@
 </main>
 
 <script>
-const db = window.supabase.createClient(
+const db = season.preview ? null : window.supabase.createClient(
     season.url,
     season.key,
     {
@@ -742,6 +742,10 @@ el('scoreDialog').oncancel = event => {
   }
 
   const draw = currentDraw;
+  if (applications.some(entry => entry.category === draw.category && entry.status === 'pending')) {
+    message.textContent = 'Сначала рассмотрите все заявки этой категории.';
+    return;
+  }
 
   const confirmed = confirm(
     'Сохранить жеребьёвку? Повторная генерация в базе будет заблокирована.'
@@ -784,6 +788,7 @@ el('scoreDialog').oncancel = event => {
     message.style.color = '#b74023';
 
     const errors = {
+      'Pending registrations': 'Остались заявки на рассмотрении. Обновите список.',
       'Draw already exists':
         'Сетка уже существует. Загрузите её.',
       'Close registration first':
@@ -1148,7 +1153,9 @@ async function reviewRegistration(player, decision, actions) {
     console.error(error);
     message.style.color = '#b74023';
     message.textContent =
-      'Не удалось подтвердить изменение. Обнови данные.';
+      error.message === 'Roster locked'
+        ? 'Жеребьёвка уже сохранена. Состав этой категории закрыт.'
+        : 'Не удалось подтвердить изменение. Обнови данные.';
 
     buttons.forEach(btn => btn.disabled = false);
   }
@@ -1385,6 +1392,17 @@ el('logout').onclick = async () => {
     await db.auth.signOut({ scope: 'local' });
     location.reload();
 };
+
+if (season.preview) {
+  el('loginBox').hidden = true;
+  const section = el('drawSection');
+  el('dashboard').before(section);
+  section.querySelector('h2').textContent = 'Жеребьёвка · Демо';
+  el('drawMode').value = 'demo';
+  el('drawMode').hidden = true;
+  el('loadDraw').hidden = true;
+  el('generateDraw').click();
+}
 </script>
 
 </body>

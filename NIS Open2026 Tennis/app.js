@@ -52,7 +52,6 @@ function showDraw(cat){
 }
 all('[data-cat]').forEach(b=>b.onclick=()=>showDraw(b.dataset.cat));
 showDraw('boys');
-const live=Boolean(season.open && season.url && season.key);
 // ===== РЕГИСТРАЦИЯ NIS OPEN =====
 
 const form = $('form');
@@ -127,7 +126,7 @@ $('#close').onclick = () => modal.close();
 form.onsubmit = async event => {
     event.preventDefault();
 
-    if (!tournament?.registration_open || send.disabled) return;
+    if (season.preview || !tournament?.registration_open || send.disabled) return;
 
     const data = new FormData(form);
 
@@ -171,6 +170,13 @@ form.onsubmit = async event => {
             }
         );
 
+        if (response.status === 400) {
+            const detail = await response.json().catch(() => ({}));
+            if (detail.message === 'Roster locked') {
+                msg.textContent = 'Жеребьёвка этой категории уже прошла. Приём заявок завершён.';
+                return;
+            }
+        }
         if (response.status === 409) {
             msg.textContent =
                 'Проверьте, не подавали ли вы заявку ранее.';
@@ -200,7 +206,15 @@ form.onsubmit = async event => {
     }
 };
 
-loadTournament();
+if (season.preview) {
+    all('.open').forEach(button => {
+        button.textContent = 'Демо · Без отправки';
+    });
+    send.textContent = 'В демо заявки не отправляются';
+    $('#mode').textContent = 'Предпросмотр без подключения к базе';
+} else {
+    loadTournament();
+}
 if('IntersectionObserver' in window){
   const reveal=new IntersectionObserver(entries=>{
     entries.forEach(({target,isIntersecting})=>{
