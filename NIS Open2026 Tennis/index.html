@@ -1,8 +1,14 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NIS Open • Караганда</title><link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
-<header><a class="logo" href="#"><img width="39" src="mark.svg" alt="">NIS OPEN</a><nav><a href="#plan">Расписание</a><a href="#draw">Сетка</a><a href="#info">О турнире</a></nav><button class="open">Регистрация ↗</button></header>
-<main><div class="hero"><div><small>Караганда　 /　 Весна <span class="year"></span></small><h1>NIS OPEN</h1><p>Школьный турнир по большому теннису<br>для учеников 7–12 классов НИШ</p><button class="open">Подать заявку　↗</button></div></div>
-<section id="plan"><small>Предварительный план</small><h2>Расписание</h2><div id="days"></div></section>
-<section id="draw"><h2>Турнирная сетка</h2><div class="tabs"><button data-cat="boys">Юноши</button><button data-cat="girls">Девушки</button></div><p id="note"></p><div id="grid"></div></section>
+<body><header><a class="logo" href="#"><img width="39" src="mark.svg" alt="">NIS OPEN</a><nav><a href="#plan">Расписание</a><a href="#draw">Сетка</a><a href="#info">О турнире</a></nav><button class="open">Регистрация ↗</button></header>
+<main><div class="poster">
+<div class="photo"><img src="court.png" alt="Теннисный мяч на терракотовом корте"></div>
+<div class="copy"><small>Караганда　 /　 Весна <span class="year"></span></small>
+<h1><span>NIS</span> <span>OPEN</span></h1>
+<p>Турнир по большому теннису<br>для учеников 7–12 классов НИШ</p>
+<a class="link" href="#plan">Календарь турнира <i>↓</i></a></div>
+</div>
+<section id="plan"><small>Предварительные даты</small><h2>Расписание</h2><div id="days"></div><div id="stage" aria-live="polite"></div></section>
+<section id="draw"><h2>Турнирная сетка</h2><div class="tabs"><button data-cat="boys">Юноши</button><button data-cat="girls">Девушки</button></div><p id="note"></p><div id="grid" aria-live="polite"></div></section>
 <section id="info"><h2>О турнире</h2><details open><summary>Кто может участвовать?</summary><p>Ученики 7–12 классов НИШ ХБН Караганды с любым опытом игры. Участие бесплатное.</p></details><details><summary>Как пройдут матчи?</summary><p>Планируем два одиночных разряда с выбыванием после поражения. Матчи пройдут на открытом школьном корте. Точное время подтвердим после согласования со школой.</p></details><details><summary>Нужна ли своя ракетка?</summary><p>Если ракетки нет, отметь это в заявке. Организаторы уточнят наличие инвентаря у школы.</p></details></section></main>
 <footer>NIS OPEN　 /　 KARAGANDA <span class="year"></span><a href="#">Наверх ↑</a></footer>
 <dialog><button aria-label="Закрыть" id="close">×</button><small id="mode"></small><h2>Заявка на турнир</h2><form>
@@ -12,4 +18,4 @@
 <label>Уровень<select name="level"><option>Начинающий</option><option>Любитель</option><option>Продвинутый</option></select></label>
 <label><input type="checkbox" name="racket"> Нужна ракетка</label>
 <p>Контакты нужны для связи с организаторами. Список заявок закрыт.</p><button id="send">Отправить заявку</button></form><p role="status" id="msg"></p></dialog>
-<script src="season.js"></script><script src="app.js"></script></html>
+<script src="season.js"></script><script src="app.js"></script></body></html>

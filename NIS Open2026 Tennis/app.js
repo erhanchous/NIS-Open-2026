@@ -7,16 +7,37 @@ function add(parent,tag,text=''){
   return el;
 }
 all('.year').forEach(el=>el.textContent=season.year);
-for(const [date,title] of season.days){
-  const a=add($('#days'),'article');
-  add(a,'b',date);
-  add(a,'span',title);
+const hints=[
+ 'Первые матчи планируем после уроков, с 16:20. Пары определит жеребьёвка.',
+ '24 апреля планируем длинный игровой день. 26 апреля завершим четвертьфиналы.',
+ '27 апреля планируем полуфиналы девушек, 28 апреля — юношей.',
+ 'День для перенесённых матчей, если из-за погоды корт будет закрыт.',
+ 'Два одиночных финала и церемония награждения на школьном корте.'
+];
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+function enter(el){
+  if(!motion.matches && el.animate) el.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'});
 }
+function choose(i){
+  all('#days button').forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
+  const stage=$('#stage');
+  stage.replaceChildren();
+  add(stage,'b',season.days[i][1]);
+  add(stage,'span',hints[i] || 'Время уточняется.');
+  enter(stage);
+}
+season.days.forEach(([date,title],i)=>{
+  const b=add($('#days'),'button');
+  add(b,'b',date);
+  add(b,'span',title);
+  b.onclick=()=>choose(i);
+});
+if(season.days.length) choose(0);
 function showDraw(cat){
   all('[data-cat]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cat===cat)));
   const grid=$('#grid');
   grid.replaceChildren();
-  $('#note').textContent=season[cat].length?'':'Пары появятся после жеребьёвки.';
+  $('#note').textContent=season[cat].length?'':(cat==='boys'?'Юноши':'Девушки')+' · Пары появятся после жеребьёвки.';
   for(const round of season[cat]){
     const col=add(grid,'div');
     add(col,'b',round.title);
@@ -27,7 +48,7 @@ function showDraw(cat){
       add(card,'small',info);
     }
   }
-  grid.scrollLeft=0;
+  grid.scrollLeft=0; enter(grid); enter($("#note"));
 }
 all('[data-cat]').forEach(b=>b.onclick=()=>showDraw(b.dataset.cat));
 showDraw('boys');
@@ -35,7 +56,7 @@ const live=Boolean(season.open && season.url && season.key);
 const form=$('form'), send=$('#send'), msg=$('#msg'), modal=$('dialog');
 if(!live){
   send.textContent='Проверить заполнение';
-  all('.open').forEach(b=>b.textContent='Посмотреть форму ↗');
+  all('.open').forEach(b=>b.textContent='Заявка · демо ↗');
 }
 $('#mode').textContent=live?'Регистрация':'Предпросмотр • отправка отключена';
 all('.open').forEach(b=>b.onclick=()=>modal.showModal());
@@ -65,3 +86,22 @@ form.onsubmit=async e=>{
   }catch{msg.textContent='Не удалось подтвердить отправку. Проверь соединение и повтори попытку.'}
   finally{send.disabled=false}
 };
+
+if('IntersectionObserver' in window){
+  const reveal=new IntersectionObserver(entries=>{
+    entries.forEach(({target,isIntersecting})=>{
+      if(!isIntersecting)return;
+      enter(target);
+      reveal.unobserve(target);
+    });
+  });
+  all('section').forEach(el=>reveal.observe(el));
+}
+const poster=$('.poster');
+poster.onpointermove=e=>{
+  if(motion.matches || e.pointerType!=='mouse')return;
+  const r=poster.getBoundingClientRect();
+  poster.style.setProperty('--x',((e.clientX-r.left)/r.width-.5)*16+'px');
+  poster.style.setProperty('--y',((e.clientY-r.top)/r.height-.5)*12+'px');
+};
+poster.onpointerleave=()=>{poster.style.setProperty('--x','0px');poster.style.setProperty('--y','0px')};
