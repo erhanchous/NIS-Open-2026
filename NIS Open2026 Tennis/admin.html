@@ -199,6 +199,83 @@
     grid-template-columns: 1fr;
   }
 }
+        #drawPreview {
+  margin-top: 32px;
+}
+
+#drawTitle {
+  font-size: 24px;
+  margin-bottom: 20px;
+}
+
+#drawMessage {
+  margin-top: 16px;
+  color: #b74023;
+}
+
+#drawGrid {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px;
+  margin-top: 30px;
+}
+
+.draw-match {
+  background: #fffdf6;
+  border: 1px solid #deddd2;
+  border-radius: 12px;
+  overflow: hidden;
+  animation: drawReveal .4s ease both;
+}
+
+.draw-match-header {
+  padding: 10px 16px;
+  background: #073b2d;
+  color: #faf7ed;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.draw-player {
+  padding: 16px;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.draw-player + .draw-player {
+  border-top: 1px solid #e7e5dc;
+}
+
+.draw-bye {
+  color: #aa4025;
+  font-style: italic;
+}
+
+.draw-winner {
+  background: #e2eddf;
+  color: #073b2d;
+}
+
+@keyframes drawReveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .draw-match {
+    animation: none;
+  }
+}
     </style>
 </head>
 
@@ -379,6 +456,58 @@
   <p id="emptyPlayers">Участников пока нет</p>
 
 </section>
+        <section class="applications" id="drawSection">
+
+  <h2>Жеребьёвка</h2>
+
+  <div class="filters">
+
+    <select id="drawCategory">
+      <option value="boys">Юноши</option>
+      <option value="girls">Девушки</option>
+    </select>
+
+    <select id="drawMode">
+      <option value="demo">Демонстрационный режим</option>
+      <option value="real">Подтверждённые участники</option>
+    </select>
+
+  </div>
+
+  <button id="generateDraw" type="button">
+    Провести тестовую жеребьёвку
+  </button>
+
+  <p id="drawMessage" role="status"></p>
+
+  <div id="drawPreview" hidden>
+
+    <h3 id="drawTitle"></h3>
+
+    <div class="stats">
+
+      <div class="player-stat">
+        <span>Участников</span>
+        <strong id="drawCount">0</strong>
+      </div>
+
+      <div class="player-stat">
+        <span>Свободных проходов</span>
+        <strong id="drawByes">0</strong>
+      </div>
+
+      <div class="player-stat">
+        <span>Всего матчей</span>
+        <strong id="drawMatches">0</strong>
+      </div>
+
+    </div>
+
+    <div id="drawGrid"></div>
+
+  </div>
+
+</section>
     </div>
 
     <p id="message" role="status"></p>
@@ -403,6 +532,115 @@ const el = id => document.getElementById(id);
 let tournament = null;
     let applications = [];
     let players = [];
+    let currentDraw = null;
+
+function getDemoPlayers() {
+  const demo = [];
+
+  for (let i = 1; i <= 22; i++) {
+    demo.push({
+      id: i,
+      display_name: `Юноша №${i}`,
+      category: 'boys'
+    });
+  }
+
+  for (let i = 1; i <= 13; i++) {
+    demo.push({
+      id: 100 + i,
+      display_name: `Девушка №${i}`,
+      category: 'girls'
+    });
+  }
+
+  return demo;
+}
+
+function renderDraw(draw) {
+  const grid = el('drawGrid');
+
+  grid.replaceChildren();
+
+  el('drawPreview').hidden = false;
+
+  const categoryName = draw.category === 'boys'
+    ? 'Юноши'
+    : 'Девушки';
+
+  el('drawTitle').textContent =
+    `${categoryName} — ${getRoundName(draw.bracketSize)}`;
+
+  el('drawCount').textContent = draw.playerCount;
+  el('drawByes').textContent = draw.byeCount;
+  el('drawMatches').textContent = draw.totalMatches;
+
+  draw.matches.forEach((match, index) => {
+    const card = document.createElement('div');
+
+    card.className = 'draw-match';
+    card.style.animationDelay = `${index * 0.06}s`;
+
+    const header = document.createElement('div');
+
+    header.className = 'draw-match-header';
+    header.textContent = `ПАРА №${match.match_number}`;
+
+    const first = document.createElement('div');
+
+    first.className = 'draw-player';
+    first.textContent = match.player1.display_name;
+
+    const second = document.createElement('div');
+
+    second.className = 'draw-player';
+
+    if (match.is_bye) {
+      first.classList.add('draw-winner');
+      second.classList.add('draw-bye');
+      second.textContent = 'BYE — свободный проход';
+    } else {
+      second.textContent = match.player2.display_name;
+    }
+
+    card.append(header, first, second);
+
+    grid.appendChild(card);
+  });
+}
+
+function resetDrawPreview() {
+  currentDraw = null;
+  el('drawPreview').hidden = true;
+  el('drawMessage').textContent = '';
+}
+
+el('drawCategory').onchange = resetDrawPreview;
+el('drawMode').onchange = resetDrawPreview;
+
+el('generateDraw').onclick = () => {
+  const category = el('drawCategory').value;
+  const mode = el('drawMode').value;
+
+  const source = mode === 'demo'
+    ? getDemoPlayers()
+    : players;
+
+  resetDrawPreview();
+
+  try {
+    currentDraw = generateDraw(source, category);
+
+    renderDraw(currentDraw);
+
+    el('drawMessage').textContent =
+      mode === 'demo'
+        ? 'Демонстрация. Используются вымышленные игроки.'
+        : 'Предварительная сетка. Результаты не сохранены.';
+
+  } catch (error) {
+    el('drawMessage').textContent = error.message;
+  }
+};
 
 async function loadPlayers() {
   const { data, error } = await db
