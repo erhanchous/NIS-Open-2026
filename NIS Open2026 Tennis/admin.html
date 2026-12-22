@@ -166,6 +166,38 @@
   opacity: 0.5;
   cursor: wait;
 }
+        .player-stat {
+  background: #073b2d;
+  color: #faf7ed;
+  border-radius: 14px;
+  padding: 22px;
+}
+
+.player-stat span {
+  font-size: 14px;
+}
+
+.player-stat strong {
+  display: block;
+  font-size: 36px;
+  margin-top: 12px;
+}
+
+#playersSection .stats {
+  margin-bottom: 28px;
+}
+
+#emptyPlayers {
+  text-align: center;
+  padding: 35px;
+  opacity: .6;
+}
+
+@media (max-width: 650px) {
+  #playersSection .stats {
+    grid-template-columns: 1fr;
+  }
+}
     </style>
 </head>
 
@@ -291,6 +323,61 @@
 
   <p id="emptyApplications">Заявок пока нет</p>
 </section>
+        <section class="applications" id="playersSection">
+
+  <h2>Участники турнира</h2>
+
+  <div class="stats">
+
+    <div class="player-stat">
+      <span>Всего участников</span>
+      <strong id="playersTotal">0</strong>
+    </div>
+
+    <div class="player-stat">
+      <span>Юноши</span>
+      <strong id="playersBoys">0</strong>
+    </div>
+
+    <div class="player-stat">
+      <span>Девушки</span>
+      <strong id="playersGirls">0</strong>
+    </div>
+
+  </div>
+
+  <div class="filters">
+    <input
+      id="playerSearch"
+      type="search"
+      placeholder="Поиск игрока..."
+    >
+
+    <select id="playerCategory">
+      <option value="">Все категории</option>
+      <option value="boys">Юноши</option>
+      <option value="girls">Девушки</option>
+    </select>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>№</th>
+          <th>Участник</th>
+          <th>Категория</th>
+          <th>Посев</th>
+        </tr>
+      </thead>
+
+      <tbody id="playersBody"></tbody>
+    </table>
+  </div>
+
+  <p id="emptyPlayers">Участников пока нет</p>
+
+</section>
     </div>
 
     <p id="message" role="status"></p>
@@ -314,6 +401,84 @@ const el = id => document.getElementById(id);
 
 let tournament = null;
     let applications = [];
+    let players = [];
+
+async function loadPlayers() {
+  const { data, error } = await db
+    .from('players')
+    .select('id, tournament_id, display_name, category, seed')
+    .eq('tournament_id', tournament.id)
+    .order('seed', {
+      ascending: true,
+      nullsFirst: false
+    })
+    .order('display_name', {
+      ascending: true
+    });
+
+  if (error) throw error;
+
+  players = data || [];
+
+  renderPlayers();
+}
+
+function renderPlayers() {
+  const body = el('playersBody');
+
+  const search = el('playerSearch')
+    .value.trim().toLowerCase();
+
+  const category = el('playerCategory').value;
+
+  el('playersTotal').textContent = players.length;
+
+  el('playersBoys').textContent =
+    players.filter(p => p.category === 'boys').length;
+
+  el('playersGirls').textContent =
+    players.filter(p => p.category === 'girls').length;
+
+  const filtered = players.filter(player =>
+    player.display_name.toLowerCase().includes(search) &&
+    (!category || player.category === category)
+  );
+
+  body.replaceChildren();
+
+  el('emptyPlayers').hidden = filtered.length > 0;
+
+  el('emptyPlayers').textContent =
+    players.length
+      ? 'Ничего не найдено'
+      : 'Участников пока нет';
+
+  filtered.forEach((player, index) => {
+    const row = document.createElement('tr');
+
+    const values = [
+      index + 1,
+      player.display_name,
+      player.category === 'boys'
+        ? 'Юноши'
+        : 'Девушки',
+      player.seed ? `№${player.seed}` : '—'
+    ];
+
+    values.forEach(value => {
+      const cell = document.createElement('td');
+
+      cell.textContent = value;
+
+      row.appendChild(cell);
+    });
+
+    body.appendChild(row);
+  });
+}
+
+el('playerSearch').oninput = renderPlayers;
+el('playerCategory').onchange = renderPlayers;
 async function reviewRegistration(player, decision, actions) {
   const action = decision === 'approved'
     ? 'Принять'
@@ -477,6 +642,7 @@ async function loadDashboard() {
     const entries = result.data;
     applications = entries;
 renderApplications();
+    await loadPlayers();
 
     el('total').textContent = entries.length;
 
