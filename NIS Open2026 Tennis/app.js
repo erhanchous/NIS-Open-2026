@@ -53,40 +53,154 @@ function showDraw(cat){
 all('[data-cat]').forEach(b=>b.onclick=()=>showDraw(b.dataset.cat));
 showDraw('boys');
 const live=Boolean(season.open && season.url && season.key);
-const form=$('form'), send=$('#send'), msg=$('#msg'), modal=$('dialog');
-if(!live){
-  send.textContent='Проверить заполнение';
-  all('.open').forEach(b=>b.textContent='Заявка · демо ↗');
+// ===== РЕГИСТРАЦИЯ NIS OPEN =====
+
+const form = $('form');
+const send = $('#send');
+const msg = $('#msg');
+const modal = $('dialog');
+
+let tournament = null;
+
+send.disabled = true;
+send.textContent = 'Загрузка...';
+
+// Получение информации о турнире
+async function loadTournament() {
+    try {
+        const response = await fetch(
+            `${season.url}/rest/v1/tournaments?season=eq.${season.year}&select=id,name,registration_open`,
+            {
+                headers: {
+                    apikey: season.key
+                }
+            }
+        );
+
+        if (!response.ok) throw new Error('Ошибка подключения');
+
+        const data = await response.json();
+
+        if (!data.length) throw new Error('Турнир не найден');
+
+        tournament = data[0];
+
+        const isOpen = tournament.registration_open;
+
+        all('.open').forEach(button => {
+            button.textContent = isOpen
+                ? 'Регистрация ↗'
+                : 'Регистрация закрыта';
+        });
+
+        $('#mode').textContent = isOpen
+            ? 'NIS OPEN 2027'
+            : 'Регистрация пока закрыта';
+
+        send.disabled = !isOpen;
+
+        send.textContent = isOpen
+            ? 'Отправить заявку'
+            : 'Регистрация закрыта';
+
+    } catch (error) {
+        tournament = null;
+        send.disabled = true;
+        send.textContent = 'Регистрация недоступна';
+        msg.textContent = 'Не удалось загрузить турнир.';
+        console.error(error);
+    }
 }
-$('#mode').textContent=live?'Регистрация':'Предпросмотр • отправка отключена';
-all('.open').forEach(b=>b.onclick=()=>modal.showModal());
-$('#close').onclick=()=>modal.close();
-form.oninput=()=>msg.textContent='';
-form.onsubmit=async e=>{
-  e.preventDefault();
-  if(!live){msg.textContent='Форма заполнена. Данные никуда не отправлены.';return}
-  if(send.disabled)return;
-  const data=Object.fromEntries(new FormData(form));
-  data.email=data.email.trim().toLowerCase();
-  data.player=data.player.trim();
-  data.grade=Number(data.grade);
-  data.racket=Boolean(data.racket);
-  data.season=season.year;
-  send.disabled=true;
-  msg.textContent='Отправляем…';
-  try{
-    const result=await fetch(season.url.replace(/\/$/,'')+'/rest/v1/nis_entries',{
-      method:'POST',headers:{apikey:season.key,'Content-Type':'application/json',Prefer:'return=minimal'},
-      body:JSON.stringify(data),signal:AbortSignal.timeout(12000)
-    });
-    if(result.status===409){msg.textContent='Проверь, не подавалась ли заявка ранее.';return}
-    if(!result.ok)throw Error();
-    form.reset();
-    msg.textContent='Заявка отправлена. Дождись подтверждения организатора.';
-  }catch{msg.textContent='Не удалось подтвердить отправку. Проверь соединение и повтори попытку.'}
-  finally{send.disabled=false}
+
+// Открытие формы
+all('.open').forEach(button => {
+    button.onclick = () => {
+        msg.textContent = '';
+        modal.showModal();
+    };
+});
+
+// Закрытие формы
+$('#close').onclick = () => modal.close();
+
+// Отправка заявки
+form.onsubmit = async event => {
+    event.preventDefault();
+
+    if (!tournament?.registration_open || send.disabled) return;
+
+    const data = new FormData(form);
+
+    const levels = {
+        'Начинающий': 'beginner',
+        'Любитель': 'intermediate',
+        'Продвинутый': 'advanced'
+    };
+
+    const registration = {
+        tournament_id: tournament.id,
+        full_name: data.get('player').trim(),
+        email: data.get('email').trim().toLowerCase(),
+        grade: Number(data.get('grade')),
+        category: data.get('category'),
+        skill_level: levels[data.get('level')],
+        needs_racket: data.has('racket')
+    };
+
+    if (registration.full_name.length < 2) {
+        msg.textContent = 'Введите имя и фамилию.';
+        return;
+    }
+
+    send.disabled = true;
+    send.textContent = 'Отправка...';
+    msg.textContent = '';
+
+    try {
+        const response = await fetch(
+            `${season.url}/rest/v1/registrations`,
+            {
+                method: 'POST',
+                headers: {
+                    apikey: season.key,
+                    'Content-Type': 'application/json',
+                    Prefer: 'return=minimal'
+                },
+                body: JSON.stringify(registration),
+                signal: AbortSignal.timeout(12000)
+            }
+        );
+
+        if (response.status === 409) {
+            msg.textContent =
+                'Проверьте, не подавали ли вы заявку ранее.';
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        form.reset();
+
+        msg.style.color = '#167347';
+        msg.textContent =
+            'Заявка отправлена! Ожидайте подтверждения организатора.';
+
+    } catch (error) {
+        msg.style.color = '#b74023';
+        msg.textContent =
+            'Не удалось подтвердить отправку. Обновите страницу и попробуйте снова.';
+
+        console.error(error);
+
+    } finally {
+        send.disabled = !tournament?.registration_open;
+        send.textContent = 'Отправить заявку';
+    }
 };
 
+loadTournament();
 if('IntersectionObserver' in window){
   const reveal=new IntersectionObserver(entries=>{
     entries.forEach(({target,isIntersecting})=>{
