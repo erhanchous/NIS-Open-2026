@@ -485,6 +485,9 @@
   <div id="drawPreview" hidden>
 
     <h3 id="drawTitle"></h3>
+      <button id="fullscreenDraw" type="button">
+  ⛶ На весь экран
+</button>
 
     <div class="stats">
 
@@ -535,6 +538,25 @@ let tournament = null;
     let applications = [];
     let players = [];
     let currentDraw = null;
+    el('fullscreenDraw').onclick = async () => {
+  try {
+    if (!document.fullscreenElement) {
+      await el('drawPreview').requestFullscreen();
+    } else {
+      await document.exitFullscreen();
+    }
+  } catch {
+    el('drawMessage').textContent =
+      'Полноэкранный режим недоступен.';
+  }
+};
+
+document.addEventListener('fullscreenchange', () => {
+  el('fullscreenDraw').textContent =
+    document.fullscreenElement
+      ? '✕ Выйти из полноэкранного режима'
+      : '⛶ На весь экран';
+});
 
 function getDemoPlayers() {
   const demo = [];
