@@ -59,7 +59,7 @@ function updateBracket() {
 }
 
 function selectWinner(roundIndex, matchIndex, player) {
-  if (document.getElementById('drawMode').value !== 'demo') {
+  if (document.getElementById('drawMode')?.value !== 'demo') {
     return;
   }
 
@@ -97,8 +97,8 @@ function renderBracket() {
   const bracket = document.createElement('div');
   bracket.className = 'tournament-bracket';
 
-  const demoMode =
-    document.getElementById('drawMode').value === 'demo';
+  const mode = document.getElementById('drawMode')?.value;
+  const demoMode = mode === 'demo';
 
   bracketRounds.forEach((round, roundIndex) => {
     const column = document.createElement('div');
@@ -139,45 +139,29 @@ function renderBracket() {
         if (player) {
           item.textContent = player.display_name;
 
-if (match.status === 'finished') {
-  const score = index === 0
-    ? match.score1
-    : match.score2;
-
-  item.textContent += `  •  ${score}`;
-}
-
-          if (match.winner?.id === player.id) {
-            item.classList.add('bracket-winner');
+          if (match.status === 'finished') {
+            const score = index === 0 ? match.score1 : match.score2;
+            if (score != null) item.textContent += `  •  ${score}`;
           }
 
-          if (
-            demoMode &&
-            match.player1 &&
-            match.player2 &&
-            !match.isBye
+          const won = match.winner?.id === player.id;
+          if (won) item.classList.add('bracket-winner');
+
+          const ready = match.player1 && match.player2 && !match.isBye;
+          if (demoMode && ready && !match.id) {
+            item.title = 'Выбрать победителя';
+            item.setAttribute('aria-pressed', String(won));
+            item.onclick = () => selectWinner(roundIndex, matchIndex, player);
+          } else if (
+            mode === 'real' && ready && match.id &&
+            ['scheduled', 'live'].includes(match.status) &&
+            typeof openScoreDialog === 'function'
           ) {
-            item.onclick = () =>
-  selectWinner(roundIndex, matchIndex, player);
-
-} else if (
-  !demoMode &&
-  match.id &&
-  match.player1 &&
-  match.player2 &&
-  ['scheduled', 'live'].includes(match.status) &&
-  typeof openScoreDialog === 'function'
-) {
-  item.disabled = false;
-
-  item.onclick = () => openScoreDialog(match);
-
-  item.title = 'Внести результат матча';
-
-} else {
-  item.disabled = true;
-}
-
+            item.title = 'Внести результат матча';
+            item.onclick = () => openScoreDialog(match);
+          } else {
+            item.disabled = true;
+          }
         } else {
           item.disabled = true;
 
