@@ -8,7 +8,22 @@
 <a class="link" href="#plan">Календарь турнира <i>↓</i></a></div>
 </div>
 <section id="plan"><small>Предварительные даты</small><h2>Расписание</h2><div id="days"></div><div id="stage" aria-live="polite"></div></section>
-<section id="draw"><h2>Турнирная сетка</h2><div class="tabs"><button data-cat="boys">Юноши</button><button data-cat="girls">Девушки</button></div><p id="note"></p><div id="grid" aria-live="polite"></div></section>
+<section id="draw" aria-labelledby="draw-heading">
+  <small id="draw-label">Одиночный разряд</small>
+  <div class="draw-heading">
+    <h2 id="draw-heading">Турнирная сетка</h2>
+    <div class="tabs" role="group" aria-label="Категория">
+      <button data-cat="boys" aria-pressed="true">Юноши</button>
+      <button data-cat="girls" aria-pressed="false">Девушки</button>
+    </div>
+  </div>
+  <div class="draw-tools">
+    <div id="rounds" role="group" aria-label="Выбрать раунд"></div>
+    <span id="note" role="status"></span>
+    <button id="retry" hidden>Повторить</button>
+  </div>
+  <div id="grid"></div>
+</section>
 <section id="info"><h2>О турнире</h2><details open><summary>Кто может участвовать?</summary><p>Ученики 7–12 классов НИШ ХБН Караганды с любым опытом игры. Участие бесплатное.</p></details><details><summary>Как пройдут матчи?</summary><p>Планируем два одиночных разряда с выбыванием после поражения. Матчи пройдут на открытом школьном корте. Точное время подтвердим после согласования со школой.</p></details><details><summary>Нужна ли своя ракетка?</summary><p>Если ракетки нет, отметь это в заявке. Организаторы уточнят наличие инвентаря у школы.</p></details></section></main>
 <footer>NIS OPEN　 /　 KARAGANDA <span class="year"></span><a href="#">Наверх ↑</a></footer>
 <dialog><button aria-label="Закрыть" id="close">×</button><small id="mode"></small><h2>Заявка на турнир</h2><form>
@@ -18,4 +33,4 @@
 <label>Уровень<select name="level"><option>Начинающий</option><option>Любитель</option><option>Продвинутый</option></select></label>
 <label><input type="checkbox" name="racket"> Нужна ракетка</label>
 <p>Контакты нужны для связи с организаторами. Список заявок закрыт.</p><button id="send">Отправить заявку</button></form><p role="status" id="msg"></p></dialog>
-<script src="season.js"></script><script src="app.js"></script></body></html>
+<script src="season.js"></script><script src="app.js"></script><script src="public-draw.js"></script></body></html>

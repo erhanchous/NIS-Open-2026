@@ -15,10 +15,6 @@ const season = {
     ['29 апреля','Резервный день'],
     ['30 апреля','Финалы и награждение']
   ],
-  // Заполняйте только согласованными публичными именами, по порядку раундов.
-  // Пример раунда: {title:'Финал', matches:[['Игрок А','Игрок Б','16:20']]}
-  boys: [],
-  girls: [],
   url: preview ? null : 'https://skmdoxzqcqltznajfemz.supabase.co', // URL проекта Supabase
   key: preview ? null : 'sb_publishable_R6uigvxp9Lvjg7m600SUgA_hPI7hFp5', // только publishable key
 };

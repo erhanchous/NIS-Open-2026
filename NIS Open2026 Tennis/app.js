@@ -33,25 +33,6 @@ season.days.forEach(([date,title],i)=>{
   b.onclick=()=>choose(i);
 });
 if(season.days.length) choose(0);
-function showDraw(cat){
-  all('[data-cat]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cat===cat)));
-  const grid=$('#grid');
-  grid.replaceChildren();
-  $('#note').textContent=season[cat].length?'':(cat==='boys'?'Юноши':'Девушки')+' · Пары появятся после жеребьёвки.';
-  for(const round of season[cat]){
-    const col=add(grid,'div');
-    add(col,'b',round.title);
-    for(const [a,b,info] of round.matches){
-      const card=add(col,'article');
-      add(card,'div',a);
-      add(card,'div',b);
-      add(card,'small',info);
-    }
-  }
-  grid.scrollLeft=0; enter(grid); enter($("#note"));
-}
-all('[data-cat]').forEach(b=>b.onclick=()=>showDraw(b.dataset.cat));
-showDraw('boys');
 // ===== РЕГИСТРАЦИЯ NIS OPEN =====
 
 const form = $('form');
@@ -213,7 +194,7 @@ if (season.preview) {
     send.textContent = 'В демо заявки не отправляются';
     $('#mode').textContent = 'Предпросмотр без подключения к базе';
 } else {
-    loadTournament();
+    window.registrationReady = loadTournament();
 }
 if('IntersectionObserver' in window){
   const reveal=new IntersectionObserver(entries=>{
