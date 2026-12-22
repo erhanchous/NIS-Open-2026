@@ -11,7 +11,7 @@ const season = {
   // Пример раунда: {title:'Финал', matches:[['Игрок А','Игрок Б','16:20']]}
   boys: [],
   girls: [],
-  url: 'NEXT_PUBLIC_SUPABASE_URL=https://skmdoxzqcqltznajfemz.supabase.co', // URL проекта Supabase
-  key: 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_R6uigvxp9Lvjg7m600SUgA_hPI7hFp5', // только publishable key
+  url: 'https://skmdoxzqcqltznajfemz.supabase.co', // URL проекта Supabase
+  key: 'sb_publishable_R6uigvxp9Lvjg7m600SUgA_hPI7hFp5', // только publishable key
   open: false
 };
