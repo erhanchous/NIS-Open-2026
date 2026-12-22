@@ -1,0 +1,206 @@
+/* NIS OPEN — Tournament Bracket */
+
+#drawSection #drawGrid {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  margin-top: 35px;
+  padding-bottom: 24px;
+  scrollbar-color: #b74023 #e5e2d7;
+  scrollbar-width: thin;
+}
+
+.tournament-bracket {
+  display: flex;
+  align-items: stretch;
+  gap: 40px;
+  width: max-content;
+  padding: 10px 8px 24px;
+  --line: #95aa9e;
+}
+
+.bracket-round,
+.champion-column {
+  display: grid;
+  grid-template-rows: 48px 1fr;
+  width: 210px;
+  flex-shrink: 0;
+}
+
+.round-title {
+  margin: 0;
+  color: #073b2d;
+  font-size: 15px;
+  font-weight: 800;
+  text-align: center;
+  border-bottom: 3px solid #b74023;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.round-matches {
+  display: flex;
+  flex-direction: column;
+}
+
+.bracket-slot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-height: 110px;
+}
+
+.bracket-card {
+  position: relative;
+  width: 100%;
+  background: #fffdf7;
+  border: 1px solid #d8ddd5;
+  border-radius: 10px;
+  box-shadow: 0 3px 8px #073b2d08;
+  transition: box-shadow .2s ease;
+}
+
+.bracket-card:hover {
+  box-shadow: 0 5px 16px #073b2d18;
+}
+
+.bracket-card .bracket-player {
+  display: block;
+  width: 100%;
+  min-height: 38px;
+  padding: 10px 14px;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: #073b2d;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+  opacity: 1;
+  transition: background .2s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bracket-player:first-child {
+  border-radius: 9px 9px 0 0;
+}
+
+.bracket-player:last-child {
+  border-radius: 0 0 9px 9px;
+  border-top: 1px solid #e2e4dc;
+}
+
+.bracket-player:not(:disabled):hover {
+  background: #e1ece3;
+  transform: none;
+}
+
+.bracket-player:disabled {
+  cursor: default;
+}
+
+.bracket-card .bracket-winner {
+  background: #073b2d;
+  color: #faf7ed;
+  font-weight: 800;
+}
+
+.bracket-card .bracket-winner:hover {
+  background: #10533f;
+  color: white;
+}
+
+.bracket-card .bracket-bye {
+  color: #b74023;
+  font-style: italic;
+  font-weight: 700;
+}
+
+.bracket-card .bracket-empty {
+  color: #858e87;
+  font-weight: 400;
+}
+
+/* Соединительные линии */
+
+.bracket-round:not(:first-child)
+.bracket-card::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -21px;
+  width: 20px;
+  border-top: 2px solid var(--line);
+}
+
+.bracket-slot:not(:only-child)::after {
+  content: "";
+  position: absolute;
+  left: 100%;
+  width: 20px;
+  height: 50%;
+  box-sizing: border-box;
+  border-right: 2px solid var(--line);
+  pointer-events: none;
+}
+
+.bracket-slot:nth-child(odd):not(:only-child)::after {
+  top: 50%;
+  border-top: 2px solid var(--line);
+  border-radius: 0 8px 0 0;
+}
+
+.bracket-slot:nth-child(even):not(:only-child)::after {
+  bottom: 50%;
+  border-bottom: 2px solid var(--line);
+  border-radius: 0 0 8px 0;
+}
+
+/* Финал и чемпион */
+
+.champion-card {
+  position: relative;
+  align-self: center;
+  padding: 24px 16px;
+  border-radius: 12px;
+  background: #073b2d;
+  color: #faf7ed;
+  border: 2px solid #c8a665;
+  font-size: 16px;
+  font-weight: 800;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.champion-card::before {
+  content: "";
+  position: absolute;
+  width: 40px;
+  right: 100%;
+  top: 50%;
+  border-top: 2px solid #c8a665;
+}
+
+/* Мобильная версия */
+
+@media (max-width: 700px) {
+  .bracket-round,
+  .champion-column {
+    width: 175px;
+  }
+
+  .bracket-slot {
+    min-height: 100px;
+  }
+
+  .bracket-card .bracket-player {
+    font-size: 12px;
+  }
+}
