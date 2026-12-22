@@ -219,6 +219,3 @@ poster.onpointermove=e=>{
   poster.style.setProperty('--y',((e.clientY-r.top)/r.height-.5)*12+'px');
 };
 poster.onpointerleave=()=>{poster.style.setProperty('--x','0px');poster.style.setProperty('--y','0px')};
-
-
-testConnection();
