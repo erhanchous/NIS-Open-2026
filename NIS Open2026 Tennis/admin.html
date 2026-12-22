@@ -479,6 +479,13 @@
   <button id="generateDraw" type="button">
     Провести тестовую жеребьёвку
   </button>
+  <button id="saveDraw" type="button" hidden>
+  Сохранить жеребьёвку
+  </button>
+
+  <button id="loadDraw" type="button">
+  Загрузить сохранённую сетку
+  </button>
 
   <p id="drawMessage" role="status"></p>
 
@@ -538,6 +545,195 @@ let tournament = null;
     let applications = [];
     let players = [];
     let currentDraw = null;
+    el('saveDraw').onclick = async () => {
+  const message = el('drawMessage');
+  const button = el('saveDraw');
+
+  if (!currentDraw || button.disabled) return;
+
+  if (el('drawMode').value !== 'real') return;
+
+  if (tournament.registration_open) {
+    message.textContent =
+      'Сначала закройте регистрацию.';
+    return;
+  }
+
+  const draw = currentDraw;
+
+  const confirmed = confirm(
+    'Сохранить жеребьёвку? Повторная генерация в базе будет заблокирована.'
+  );
+
+  if (!confirmed) return;
+
+  const slots = draw.matches.flatMap(match => [
+    match.player1.id,
+    match.player2?.id ?? null
+  ]);
+
+  button.disabled = true;
+
+  message.textContent = 'Сохраняем жеребьёвку...';
+
+  try {
+    const { error } = await db.rpc(
+      'save_tournament_draw',
+      {
+        p_tournament_id: tournament.id,
+        p_category: draw.category,
+        p_slots: slots
+      }
+    );
+
+    if (error) throw error;
+
+    if (currentDraw === draw) {
+      button.hidden = true;
+
+      message.style.color = '#167347';
+      message.textContent =
+        'Жеребьёвка сохранена. Сетка пока не опубликована.';
+    }
+
+  } catch (error) {
+    console.error(error);
+
+    message.style.color = '#b74023';
+
+    const errors = {
+      'Draw already exists':
+        'Сетка уже существует. Загрузите её.',
+      'Close registration first':
+        'Сначала закройте регистрацию.',
+      'Player list mismatch':
+        'Состав изменился. Обновите данные.',
+      'Access denied':
+        'Недостаточно прав.'
+    };
+
+    message.textContent =
+      errors[error.message] ||
+      'Не удалось подтвердить сохранение. Проверьте сохранённую сетку.';
+
+  } finally {
+    button.disabled = false;
+  }
+};
+    el('loadDraw').onclick = async () => {
+  const category = el('drawCategory').value;
+  const message = el('drawMessage');
+  const button = el('loadDraw');
+
+  if (button.disabled) return;
+
+  button.disabled = true;
+
+  el('drawMode').value = 'real';
+  resetDrawPreview();
+
+  message.textContent = 'Загружаем сетку...';
+
+  try {
+    await loadPlayers();
+
+    const { data, error } = await db
+      .from('matches')
+      .select(`
+        round_size,
+        match_number,
+        player1_id,
+        player2_id,
+        winner_id,
+        status
+      `)
+      .eq('tournament_id', tournament.id)
+      .eq('category', category)
+      .order('round_size', { ascending: false })
+      .order('match_number', { ascending: true });
+
+    if (error) throw error;
+
+    if (
+      el('drawCategory').value !== category ||
+      el('drawMode').value !== 'real' ||
+      currentDraw
+    ) return;
+
+    if (!data.length) {
+      message.textContent =
+        'Для этой категории сетка ещё не создана.';
+      return;
+    }
+
+    const playerMap = new Map(
+      players.map(player => [player.id, player])
+    );
+
+    function findPlayer(id) {
+      if (id == null) return null;
+
+      const player = playerMap.get(id);
+
+      if (!player) {
+        throw new Error('Player not found');
+      }
+
+      return player;
+    }
+
+    const sizes = [
+      ...new Set(data.map(match => match.round_size))
+    ];
+
+    const rounds = sizes.map(size =>
+      data
+        .filter(match => match.round_size === size)
+        .map(match => ({
+          player1: findPlayer(match.player1_id),
+          player2: findPlayer(match.player2_id),
+          winner: findPlayer(match.winner_id),
+          isBye: match.status === 'bye'
+        }))
+    );
+
+    const firstRound = rounds[0];
+
+    const byeCount = firstRound.filter(
+      match => match.isBye
+    ).length;
+
+    const playerCount = sizes[0] - byeCount;
+
+    bracketRounds = rounds;
+
+    el('drawPreview').hidden = false;
+    el('saveDraw').hidden = true;
+
+    el('drawTitle').textContent =
+      category === 'boys'
+        ? 'Юноши — Турнирная сетка'
+        : 'Девушки — Турнирная сетка';
+
+    el('drawCount').textContent = playerCount;
+    el('drawByes').textContent = byeCount;
+    el('drawMatches').textContent = playerCount - 1;
+
+    renderBracket();
+
+    message.style.color = '#167347';
+    message.textContent = 'Сетка загружена из базы данных.';
+
+  } catch (error) {
+    console.error(error);
+
+    message.style.color = '#b74023';
+    message.textContent = 'Ошибка загрузки сетки.';
+
+  } finally {
+    button.disabled = false;
+  }
+};
     el('fullscreenDraw').onclick = async () => {
   try {
     if (!document.fullscreenElement) {
@@ -600,6 +796,7 @@ function renderDraw(draw) {
   buildBracket(draw);
 }
 function resetDrawPreview() {
+  el('saveDraw').hidden = true;
   currentDraw = null;
   el('drawPreview').hidden = true;
   el('drawMessage').textContent = '';
@@ -622,6 +819,7 @@ el('generateDraw').onclick = () => {
     currentDraw = generateDraw(source, category);
 
     renderDraw(currentDraw);
+    el('saveDraw').hidden = mode !== 'real';
 
     el('drawMessage').textContent =
       mode === 'demo'
