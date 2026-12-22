@@ -204,3 +204,31 @@
     font-size: 12px;
   }
 }
+#fullscreenDraw {
+  margin-bottom: 24px;
+}
+
+#drawPreview:fullscreen {
+  background: #f8f5eb;
+  padding: 30px 4%;
+  box-sizing: border-box;
+  overflow: auto;
+  color: #073b2d;
+}
+
+#drawPreview:fullscreen #drawGrid {
+  width: 100%;
+  max-width: none;
+}
+
+#drawPreview:fullscreen #drawTitle {
+  font-size: 32px;
+}
+
+#drawPreview:fullscreen .tournament-bracket {
+  margin: 0 auto;
+}
+
+#drawPreview:fullscreen .stats {
+  max-width: 900px;
+}
