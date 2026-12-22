@@ -9,10 +9,12 @@
 
     <link rel="icon" href="mark.svg">
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="bracket.css">
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="season.js"></script>
     <script src="draw.js"></script>
+    <script src="bracket.js"></script>
 
     <style>
         [hidden] {
@@ -557,57 +559,24 @@ function getDemoPlayers() {
 }
 
 function renderDraw(draw) {
-  const grid = el('drawGrid');
-
-  grid.replaceChildren();
-
   el('drawPreview').hidden = false;
 
-  const categoryName = draw.category === 'boys'
-    ? 'Юноши'
-    : 'Девушки';
+  const categoryName =
+    draw.category === 'boys'
+      ? 'Юноши'
+      : 'Девушки';
 
   el('drawTitle').textContent =
-    `${categoryName} — ${getRoundName(draw.bracketSize)}`;
+    `${categoryName} — Турнирная сетка`;
 
   el('drawCount').textContent = draw.playerCount;
   el('drawByes').textContent = draw.byeCount;
   el('drawMatches').textContent = draw.totalMatches;
 
-  draw.matches.forEach((match, index) => {
-    const card = document.createElement('div');
+  el('drawGrid').scrollLeft = 0;
 
-    card.className = 'draw-match';
-    card.style.animationDelay = `${index * 0.06}s`;
-
-    const header = document.createElement('div');
-
-    header.className = 'draw-match-header';
-    header.textContent = `ПАРА №${match.match_number}`;
-
-    const first = document.createElement('div');
-
-    first.className = 'draw-player';
-    first.textContent = match.player1.display_name;
-
-    const second = document.createElement('div');
-
-    second.className = 'draw-player';
-
-    if (match.is_bye) {
-      first.classList.add('draw-winner');
-      second.classList.add('draw-bye');
-      second.textContent = 'BYE — свободный проход';
-    } else {
-      second.textContent = match.player2.display_name;
-    }
-
-    card.append(header, first, second);
-
-    grid.appendChild(card);
-  });
+  buildBracket(draw);
 }
-
 function resetDrawPreview() {
   currentDraw = null;
   el('drawPreview').hidden = true;
