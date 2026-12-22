@@ -139,6 +139,14 @@ function renderBracket() {
         if (player) {
           item.textContent = player.display_name;
 
+if (match.status === 'finished') {
+  const score = index === 0
+    ? match.score1
+    : match.score2;
+
+  item.textContent += `  •  ${score}`;
+}
+
           if (match.winner?.id === player.id) {
             item.classList.add('bracket-winner');
           }
@@ -150,10 +158,25 @@ function renderBracket() {
             !match.isBye
           ) {
             item.onclick = () =>
-              selectWinner(roundIndex, matchIndex, player);
-          } else {
-            item.disabled = true;
-          }
+  selectWinner(roundIndex, matchIndex, player);
+
+} else if (
+  !demoMode &&
+  match.id &&
+  match.player1 &&
+  match.player2 &&
+  ['scheduled', 'live'].includes(match.status) &&
+  typeof openScoreDialog === 'function'
+) {
+  item.disabled = false;
+
+  item.onclick = () => openScoreDialog(match);
+
+  item.title = 'Внести результат матча';
+
+} else {
+  item.disabled = true;
+}
 
         } else {
           item.disabled = true;
