@@ -530,6 +530,7 @@
   Сохранить жеребьёвку
   </button>
 
+  <button id="resetDemo" type="button" hidden>Сбросить результаты демо</button>
   <button id="loadDraw" type="button">
   Загрузить сохранённую сетку
   </button>
@@ -730,7 +731,7 @@ el('scoreDialog').oncancel = event => {
   const message = el('drawMessage');
   const button = el('saveDraw');
 
-  if (!currentDraw || button.disabled) return;
+  if (!currentDraw || currentDraw.demo || button.disabled) return;
 
   if (el('drawMode').value !== 'real') return;
 
@@ -983,7 +984,20 @@ function renderDraw(draw) {
 
   buildBracket(draw);
 }
+el('resetDemo').onclick = () => {
+  if (el('drawMode').value !== 'demo' || !currentDraw?.demo) return;
+  if (!confirm('Сбросить результаты демо и оставить те же пары?')) return;
+  buildBracket(currentDraw);
+  el('drawMessage').textContent = 'Результаты сброшены. Выберите победителя в каждой паре.';
+};
+
 function resetDrawPreview() {
+  el('resetDemo').hidden = true;
+  el('generateDraw').textContent = el('drawMode').value === 'demo'
+    ? 'Провести тестовую жеребьёвку'
+    : 'Сформировать предварительную сетку';
+  bracketRounds = [];
+  el('drawGrid').replaceChildren();
   el('saveDraw').hidden = true;
   currentDraw = null;
   el('drawPreview').hidden = true;
@@ -1006,12 +1020,14 @@ el('generateDraw').onclick = () => {
   try {
     currentDraw = generateDraw(source, category);
 
+    currentDraw.demo = mode === 'demo';
     renderDraw(currentDraw);
+    el('resetDemo').hidden = !currentDraw.demo;
     el('saveDraw').hidden = mode !== 'real';
 
     el('drawMessage').textContent =
       mode === 'demo'
-        ? 'Демонстрация. Используются вымышленные игроки.'
+        ? 'Демо · Нажмите на имя победителя в каждой паре. Результаты не сохраняются.'
         : 'Предварительная сетка. Результаты не сохранены.';
 
   } catch (error) {
