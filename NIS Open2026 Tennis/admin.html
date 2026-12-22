@@ -134,6 +134,38 @@
   padding: 40px 0;
   opacity: .6;
 }
+        .approve-btn,
+.reject-btn {
+  padding: 8px 14px;
+  border: none;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  margin: 3px;
+  transition: 0.2s ease;
+}
+
+.approve-btn {
+  background: #073b2d;
+  color: white;
+}
+
+.reject-btn {
+  background: #f5dfd8;
+  color: #b74023;
+}
+
+.approve-btn:hover,
+.reject-btn:hover {
+  transform: translateY(-2px);
+}
+
+.approve-btn:disabled,
+.reject-btn:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
     </style>
 </head>
 
@@ -282,7 +314,48 @@ const el = id => document.getElementById(id);
 
 let tournament = null;
     let applications = [];
+async function reviewRegistration(player, decision, actions) {
+  const action = decision === 'approved'
+    ? 'Принять'
+    : 'Отклонить';
 
+  if (!confirm(`${action} заявку ${player.full_name}?`)) {
+    return;
+  }
+
+  const buttons = actions.querySelectorAll('button');
+  buttons.forEach(btn => btn.disabled = true);
+
+  const message = el('message');
+
+  try {
+    const { error } = await db.rpc('review_registration', {
+      entry_id: player.id,
+      decision: decision
+    });
+
+    if (error) throw error;
+
+    message.style.color = '#167347';
+    message.textContent = decision === 'approved'
+      ? 'Участник принят!'
+      : 'Заявка отклонена.';
+
+    try {
+      await loadDashboard();
+    } catch {
+      message.textContent += ' Обнови данные для проверки.';
+    }
+
+  } catch (error) {
+    console.error(error);
+    message.style.color = '#b74023';
+    message.textContent =
+      'Не удалось подтвердить изменение. Обнови данные.';
+
+    buttons.forEach(btn => btn.disabled = false);
+  }
+}
 function renderApplications() {
   const body = el('applicationsBody');
 
@@ -337,6 +410,31 @@ function renderApplications() {
     });
 
     body.appendChild(row);
+      const actions = row.lastElementChild;
+
+if (player.status === 'pending') {
+  actions.replaceChildren();
+
+  const approve = document.createElement('button');
+  approve.textContent = 'Принять';
+  approve.className = 'approve-btn';
+  approve.type = 'button';
+
+  const reject = document.createElement('button');
+  reject.textContent = 'Отклонить';
+  reject.className = 'reject-btn';
+  reject.type = 'button';
+
+  approve.onclick = () =>
+    reviewRegistration(player, 'approved', actions);
+
+  reject.onclick = () =>
+    reviewRegistration(player, 'rejected', actions);
+
+  actions.append(approve, reject);
+} else {
+  actions.textContent = 'Рассмотрено';
+}
   });
 }
 
