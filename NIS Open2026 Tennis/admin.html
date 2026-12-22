@@ -278,6 +278,53 @@
     animation: none;
   }
 }
+        #scoreDialog {
+  width: min(420px, 90vw);
+  padding: 32px;
+  border: none;
+  border-radius: 18px;
+  background: #faf7ed;
+  color: #073b2d;
+  margin: auto;
+}
+
+#scoreDialog::backdrop {
+  background: rgba(0, 25, 18, .65);
+  backdrop-filter: blur(5px);
+}
+
+#scoreDialog h2 {
+  font-size: 26px;
+  margin-bottom: 24px;
+}
+
+#scoreForm label {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+#scoreForm input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #d5d5c8;
+  border-radius: 10px;
+  margin-bottom: 20px;
+  font-size: 24px;
+  font-weight: 700;
+  text-align: center;
+}
+
+#scoreError {
+  color: #b74023;
+  font-size: 14px;
+}
+
+#cancelScore {
+  background: transparent;
+  color: #073b2d;
+}
     </style>
 </head>
 
@@ -524,6 +571,45 @@
 
     <p id="message" role="status"></p>
 
+    <dialog id="scoreDialog">
+
+  <form id="scoreForm">
+
+    <h2>Результат матча</h2>
+
+    <label id="scoreName1" for="score1"></label>
+
+    <input
+      id="score1"
+      type="number"
+      min="0"
+      max="99"
+      required
+    >
+
+    <label id="scoreName2" for="score2"></label>
+
+    <input
+      id="score2"
+      type="number"
+      min="0"
+      max="99"
+      required
+    >
+
+    <p id="scoreError" role="alert"></p>
+
+    <button id="finishButton" type="submit">
+      Завершить матч
+    </button>
+
+    <button id="cancelScore" type="button">
+      Отмена
+    </button>
+
+  </form>
+
+</dialog>
 </main>
 
 <script>
@@ -545,6 +631,101 @@ let tournament = null;
     let applications = [];
     let players = [];
     let currentDraw = null;
+    let activeMatch = null;
+
+function openScoreDialog(match) {
+  if (!match.id) return;
+  if (!match.player1 || !match.player2) return;
+  if (!['scheduled', 'live'].includes(match.status)) return;
+  if (el('drawMode').value !== 'real') return;
+
+  activeMatch = match;
+
+  el('scoreName1').textContent =
+    match.player1.display_name;
+
+  el('scoreName2').textContent =
+    match.player2.display_name;
+
+  el('score1').value = '';
+  el('score2').value = '';
+
+  el('scoreError').textContent = '';
+
+  el('scoreDialog').showModal();
+}
+
+el('cancelScore').onclick = () => {
+  el('scoreDialog').close();
+  activeMatch = null;
+};
+
+el('scoreForm').onsubmit = async event => {
+  event.preventDefault();
+
+  const match = activeMatch;
+  const button = el('finishButton');
+
+  if (!match || button.disabled) return;
+
+  const score1 = Number(el('score1').value);
+  const score2 = Number(el('score2').value);
+
+  if (score1 === score2) {
+    el('scoreError').textContent =
+      'В теннисе не может быть ничьей.';
+    return;
+  }
+
+  const winner = score1 > score2
+    ? match.player1.display_name
+    : match.player2.display_name;
+
+  const confirmed = confirm(
+    `${match.player1.display_name} — ${match.player2.display_name}\n` +
+    `Счёт: ${score1}:${score2}\n` +
+    `Победитель: ${winner}\n\n` +
+    'Подтвердить результат?'
+  );
+
+  if (!confirmed) return;
+
+  button.disabled = true;
+  el('cancelScore').disabled = true;
+  button.textContent = 'Сохраняем...';
+
+  try {
+    const { error } = await db.rpc('finish_match', {
+      p_match_id: match.id,
+      p_score1: score1,
+      p_score2: score2
+    });
+
+    if (error) throw error;
+
+    el('scoreDialog').close();
+    activeMatch = null;
+
+    el('loadDraw').click();
+
+  } catch (error) {
+    console.error(error);
+
+    el('scoreError').textContent =
+      'Не удалось подтвердить результат. Перезагрузите сетку.';
+
+  } finally {
+    button.disabled = false;
+    el('cancelScore').disabled = false;
+    button.textContent = 'Завершить матч';
+  }
+};
+
+el('scoreDialog').oncancel = event => {
+  if (el('finishButton').disabled) {
+    event.preventDefault();
+  }
+};
     el('saveDraw').onclick = async () => {
   const message = el('drawMessage');
   const button = el('saveDraw');
@@ -640,13 +821,16 @@ let tournament = null;
     const { data, error } = await db
       .from('matches')
       .select(`
-        round_size,
-        match_number,
-        player1_id,
-        player2_id,
-        winner_id,
-        status
-      `)
+  id,
+  round_size,
+  match_number,
+  player1_id,
+  player2_id,
+  player1_score,
+  player2_score,
+  winner_id,
+  status
+`)
       .eq('tournament_id', tournament.id)
       .eq('category', category)
       .order('round_size', { ascending: false })
@@ -690,6 +874,10 @@ let tournament = null;
       data
         .filter(match => match.round_size === size)
         .map(match => ({
+          id: match.id,
+          score1: match.player1_score,
+          score2: match.player2_score,
+          status: match.status,
           player1: findPlayer(match.player1_id),
           player2: findPlayer(match.player2_id),
           winner: findPlayer(match.winner_id),
