@@ -1,21 +1,72 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NIS Open • Караганда</title><link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
-<body><header><a class="logo" href="#"><img width="39" src="mark.svg" alt="">NIS OPEN</a><nav><a href="#plan">Расписание</a><a href="#draw">Сетка</a><a href="#info">О турнире</a></nav><button class="open">Регистрация ↗</button></header>
-<main><div class="poster">
-<div class="photo"><img src="court.png" alt="Теннисный мяч на терракотовом корте"></div>
-<div class="copy"><small>Караганда　 /　 Весна <span class="year"></span></small>
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#073b2c">
+<meta name="robots" content="noindex,nofollow">
+<title>NIS Open 2027 · Караганда · Демо</title>
+<link rel="icon" href="mark.svg">
+<link rel="preload" as="font" href="display.ttf" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<header>
+<a class="logo" href="#top"><img width="39" src="mark.svg" alt="">NIS OPEN <span>демо</span></a>
+<nav><a href="#plan">Расписание</a><a href="#draw">Сетка</a><a href="#info">О турнире</a><a href="#admin">Кабинет</a></nav>
+<button class="open" data-act="register">Подать заявку ↗</button>
+</header>
+<main id="public">
+<div class="poster">
+<div class="photo"><img src="court.png" alt="Теннисный мяч на терракотовом корте" fetchpriority="high"></div>
+<div class="copy"><small>Караганда　 /　 19–30 апреля 2027</small>
 <h1><span>NIS</span> <span>OPEN</span></h1>
 <p>Турнир по большому теннису<br>для учеников 7–12 классов НИШ</p>
 <a class="link" href="#plan">Календарь турнира <i>↓</i></a></div>
 </div>
-<section id="plan"><small>Предварительные даты</small><h2>Расписание</h2><div id="days"></div><div id="stage" aria-live="polite"></div></section>
-<section id="draw"><h2>Турнирная сетка</h2><div class="tabs"><button data-cat="boys">Юноши</button><button data-cat="girls">Девушки</button></div><p id="note"></p><div id="grid" aria-live="polite"></div></section>
-<section id="info"><h2>О турнире</h2><details open><summary>Кто может участвовать?</summary><p>Ученики 7–12 классов НИШ ХБН Караганды с любым опытом игры. Участие бесплатное.</p></details><details><summary>Как пройдут матчи?</summary><p>Планируем два одиночных разряда с выбыванием после поражения. Матчи пройдут на открытом школьном корте. Точное время подтвердим после согласования со школой.</p></details><details><summary>Нужна ли своя ракетка?</summary><p>Если ракетки нет, отметь это в заявке. Организаторы уточнят наличие инвентаря у школы.</p></details></section></main>
-<footer>NIS OPEN　 /　 KARAGANDA <span class="year"></span><a href="#">Наверх ↑</a></footer>
-<dialog><button aria-label="Закрыть" id="close">×</button><small id="mode"></small><h2>Заявка на турнир</h2><form>
-<label>Имя и фамилия<input name="player" maxlength="80" pattern=".*\S.*" required></label><label>Школьная почта<input name="email" type="email" required maxlength="150"></label>
-<label>Класс<select name="grade"><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label>
-<label>Одиночный разряд<select name="category"><option value="boys">Юноши</option><option value="girls">Девушки</option></select></label>
-<label>Уровень<select name="level"><option>Начинающий</option><option>Любитель</option><option>Продвинутый</option></select></label>
-<label><input type="checkbox" name="racket"> Нужна ракетка</label>
-<p>Контакты нужны для связи с организаторами. Список заявок закрыт.</p><button id="send">Отправить заявку</button></form><p role="status" id="msg"></p></dialog>
-<script src="season.js"></script><script src="app.js"></script></body></html>
+<div id="ticker"></div>
+<section id="plan">
+<div class="eyeline"><small>Календарь • Апрель 2027</small><span>Школьный корт　 /　 Караганда</span></div>
+<div class="heading"><h2>Расписание</h2><select aria-label="Разряд в расписании" id="scheduleCat"><option value="">Все матчи</option><option value="boys">Юноши</option><option value="girls">Девушки</option></select></div>
+<div id="days"></div>
+<div id="stage" aria-live="polite"></div>
+</section>
+<section id="draw">
+<div class="eyeline"><small>Одиночный разряд</small><button class="subtle" data-act="expand">На весь экран ⛶</button></div>
+<div class="heading"><h2>Турнирная сетка</h2><div class="switch" id="categories"></div></div>
+<div id="bracket"></div>
+</section>
+<section id="info">
+<div class="faq"><small>НИШ ХБН • Караганда</small><h2>О турнире</h2>
+<details open><summary>Кто может участвовать?</summary><p>Ученики 7–12 классов НИШ ХБН Караганды с любым опытом игры. Участие бесплатное.</p></details>
+<details><summary>Как проходят матчи?</summary><p>Юноши и девушки играют отдельно. Победитель проходит в следующий круг. Отметка BYE означает проход без игры. В демо матч идёт до четырёх выигранных геймов.</p></details>
+<details><summary>Нужна ли своя ракетка?</summary><p>Если ракетки нет, отметь это в заявке. Организаторы уточнят наличие инвентаря у школы.</p></details>
+<details><summary>Что будет, если пойдёт дождь?</summary><p>На мокром корте игры приостановят. Проверь новое время в расписании. На переносы предусмотрен резервный день 29 апреля.</p></details>
+<details><summary>Можно прийти поболеть?</summary><p>Ученики школы могут поддержать друзей у корта. Дождись окончания розыгрыша, прежде чем аплодировать или переходить за спинами игроков.</p></details>
+</div>
+<div class="print">
+<svg viewBox="0 0 480 410" aria-hidden="true">
+<g transform="rotate(-28 240 205)" stroke="#f7f4e9" fill="none" stroke-width="3">
+<path d="M78 -200V610M119 -200V610M402 -200V610M361 -200V610M119 4H361M119 406H361M240 4V406"/>
+<path stroke-width="8" d="M47 205H433"/>
+<path class="trail" d="M-10 370Q160 45 260 155T500 -10" stroke-dasharray="8 10"/>
+<ellipse cx="303" cy="187" fill="#742110" stroke="none" opacity=".6" rx="86" ry="31"/>
+<g class="tennis"><circle cx="341" cy="129" r="66" fill="#dfef73" stroke="none"/>
+<path stroke-width="5" d="M296 82Q358 142 277 143M362 191Q324 109 402 106"/></g></g>
+</svg>
+<div><small>01　 /　 НИШ Караганда</small><strong>NIS OPEN ’27</strong></div>
+</div>
+</section>
+</main>
+<main id="admin" hidden><section><small>Кабинет организатора • Демо</small><div class="heading"><h2>NIS Open 2027</h2><a href="#top">На сайт ↗</a></div>
+<p>Вымышленные данные хранятся в этом браузере. Рабочая база отключена.</p>
+<div class="tools" id="adminTabs"></div><div id="board"></div>
+<button class="subtle reset" data-act="reset">Сбросить демо</button>
+</section></main>
+<footer><a class="logo" href="#top"><img width="34" src="mark.svg" alt="">NIS OPEN</a>
+<span>Демо • Все имена, даты и результаты условные</span><a href="#top">Наверх ↑</a></footer>
+<dialog id="modal" aria-labelledby="modalTitle"></dialog>
+<div role="status" id="toast"></div>
+<script src="draw.js"></script><script src="season.js"></script><script src="app.js"></script>
+</body></html>
