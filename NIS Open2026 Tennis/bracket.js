@@ -59,7 +59,7 @@ function updateBracket() {
 }
 
 function selectWinner(roundIndex, matchIndex, player) {
-  if (document.getElementById('drawMode').value !== 'demo') {
+  if (document.getElementById('drawMode')?.value !== 'demo') {
     return;
   }
 
@@ -98,7 +98,7 @@ function renderBracket() {
   bracket.className = 'tournament-bracket';
 
   const demoMode =
-    document.getElementById('drawMode').value === 'demo';
+    document.getElementById('drawMode')?.value === 'demo';
 
   bracketRounds.forEach((round, roundIndex) => {
     const column = document.createElement('div');
@@ -139,7 +139,7 @@ function renderBracket() {
         if (player) {
           item.textContent = player.display_name;
 
-if (match.status === 'finished') {
+if (['live','finished'].includes(match.status)) {
   const score = index === 0
     ? match.score1
     : match.score2;

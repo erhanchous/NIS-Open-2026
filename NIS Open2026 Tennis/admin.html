@@ -14,7 +14,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="season.js"></script>
     <script src="draw.js"></script>
-    <script src="bracket.js"></script>
+    <script src="bracket.js?v=27a"></script>
 
     <style>
         [hidden] {
@@ -325,7 +325,20 @@
   background: transparent;
   color: #073b2d;
 }
-    </style>
+    
+#quick{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0}
+#quick a{padding:10px 16px;border:1px solid var(--line);border-radius:28px;text-decoration:none;color:inherit;font-weight:bold}
+#quick a:hover{background:var(--green);color:var(--paper)}
+#dashboard .stat strong{font:italic bold 44px Display;color:#dfef73}
+#dashboard .applications{padding-inline:0;scroll-margin-top:75px}
+#dashboard .stat{animation:lift .48s ease-out}
+#scoreDialog{max-height:90dvh;overflow:auto}
+#scoreForm button,#visibility button{margin:5px 0}
+#scoreForm button:disabled{opacity:.5}
+#visibility{border-block:1px solid var(--line);padding:12px 0;margin-bottom:18px}
+#scoreForm #finishButton,#visibility button{background:var(--clay)}
+@media(max-width:650px){#quick a{font-size:13px;padding:8px 10px}#dashboard .stats{grid-template-columns:1fr}#dashboard .stat{display:flex;align-items:center;justify-content:space-between}}
+</style>
 </head>
 
 <body>
@@ -370,7 +383,7 @@
         <small>TOURNAMENT DIRECTOR</small>
         <h2 id="tournamentName">NIS Open</h2>
 
-        <p>Добро пожаловать, Ерхан!</p>
+        <div id="quick"><a href="#requests">Заявки</a><a href="#playersSection">Участники</a><a href="#drawSection">Матчи и сетка</a><a href="index.html#plan">На сайт ↗</a></div>
 
         <div class="stats">
 
@@ -406,7 +419,7 @@
             </button>
 
         </div>
-<section class="applications">
+<section class="applications" id="requests">
   <h2>Заявки участников</h2>
 
   <div class="filters">
@@ -562,6 +575,7 @@
 
     </div>
 
+    <div id="visibility" hidden><p id="visibilityText"></p><button id="publishMatches" type="button"></button></div>
     <div id="drawGrid"></div>
 
   </div>
@@ -575,7 +589,9 @@
 
   <form id="scoreForm">
 
-    <h2>Результат матча</h2>
+    <h2>Матч</h2>
+    <label>Начало · Караганда<input type="datetime-local" id="startAt"></label>
+    <button id="setTime" type="button">Сохранить время</button>
 
     <label id="scoreName1" for="score1"></label>
 
@@ -599,6 +615,7 @@
 
     <p id="scoreError" role="alert"></p>
 
+    <button id="setLive" type="button">Обновить live-счёт</button>
     <button id="finishButton" type="submit">
       Завершить матч
     </button>
@@ -647,8 +664,9 @@ function openScoreDialog(match) {
   el('scoreName2').textContent =
     match.player2.display_name;
 
-  el('score1').value = '';
-  el('score2').value = '';
+  el('score1').value = match.score1 ?? 0;
+  el('score2').value = match.score2 ?? 0;
+  el('startAt').value=match.start ? new Date(Date.parse(match.start)+5*3600000).toISOString().slice(0,16) : '';
 
   el('scoreError').textContent = '';
 
@@ -660,6 +678,48 @@ el('cancelScore').onclick = () => {
   activeMatch = null;
 };
 
+
+async function saveProgress(live){
+  const m=activeMatch, form=el('scoreForm');
+  if(!m||el('finishButton').disabled||el('drawMode').value!=='real')return;
+  if(live&&!form.reportValidity())return;
+  const start=el('startAt').value;
+  if(!live&&!start){el('scoreError').textContent='Выбери дату и время.';return;}
+  const patch=live?{status:'live',player1_score:+el('score1').value,player2_score:+el('score2').value}:
+    {scheduled_at:new Date(start+'+05:00').toISOString()};
+  const buttons=form.querySelectorAll('button');
+  buttons.forEach(b=>b.disabled=true);
+  try{
+    const {error}=await db.from('matches').update(patch).eq('id',m.id).eq('tournament_id',tournament.id)
+      .eq('status',m.status).eq('player1_score',m.score1).eq('player2_score',m.score2)
+      .eq('player1_id',m.player1.id).eq('player2_id',m.player2.id).select('id').single();
+    if(error)throw error;
+    el('scoreDialog').close(); activeMatch=null; el('loadDraw').click();
+  }catch{el('scoreError').textContent='Изменение не подтверждено. Загрузите сетку заново.';}
+  finally{buttons.forEach(b=>b.disabled=false);}
+}
+el('setTime').onclick=()=>saveProgress(false);
+el('setLive').onclick=()=>saveProgress(true);
+
+function configurePublication(category,rows){
+  const button=el('publishMatches'), visible=rows.some(m=>m.is_published);
+  const group=category==='boys'?'Юноши':'Девушки';
+  el('visibility').hidden=false;
+  el('visibilityText').textContent=group+' · '+(visible?'Есть опубликованные матчи':'Сетка скрыта')+'. Имена показываются только для опубликованных профилей.';
+  button.textContent=visible?'Скрыть матчи':'Опубликовать матчи';
+  button.onclick=async()=>{
+    if(el('drawMode').value!=='real'||category!==el('drawCategory').value||currentDraw)return;
+    if(!confirm(group+'. '+button.textContent+' на сайте? Доступ к профилям не изменится.'))return;
+    button.disabled=true;
+    try{
+      const {data,error}=await db.from('matches').update({is_published:!visible}).eq('tournament_id',tournament.id)
+        .eq('category',category).in('id',rows.map(m=>m.id)).select('id');
+      if(error||data.length!==rows.length)throw Error();
+      if(category===el('drawCategory').value&&!currentDraw)el('loadDraw').click();
+    }catch{el('visibilityText').textContent='Проверьте видимость, загрузив сетку заново.';}
+    finally{button.disabled=false;}
+  };
+}
 el('scoreForm').onsubmit = async event => {
   event.preventDefault();
 
@@ -691,6 +751,7 @@ el('scoreForm').onsubmit = async event => {
   if (!confirmed) return;
 
   button.disabled = true;
+  el('setLive').disabled=el('setTime').disabled=true;
   el('cancelScore').disabled = true;
   button.textContent = 'Сохраняем...';
 
@@ -716,6 +777,7 @@ el('scoreForm').onsubmit = async event => {
 
   } finally {
     button.disabled = false;
+    el('setLive').disabled=el('setTime').disabled=false;
     el('cancelScore').disabled = false;
     button.textContent = 'Завершить матч';
   }
@@ -829,6 +891,8 @@ el('scoreDialog').oncancel = event => {
   player1_score,
   player2_score,
   winner_id,
+  scheduled_at,
+  is_published,
   status
 `)
       .eq('tournament_id', tournament.id)
@@ -875,6 +939,7 @@ el('scoreDialog').oncancel = event => {
         .filter(match => match.round_size === size)
         .map(match => ({
           id: match.id,
+          start: match.scheduled_at,
           score1: match.player1_score,
           score2: match.player2_score,
           status: match.status,
@@ -894,6 +959,7 @@ el('scoreDialog').oncancel = event => {
     const playerCount = sizes[0] - byeCount;
 
     bracketRounds = rounds;
+    configurePublication(category,data);
 
     el('drawPreview').hidden = false;
     el('saveDraw').hidden = true;
@@ -981,9 +1047,11 @@ function renderDraw(draw) {
 
   el('drawGrid').scrollLeft = 0;
 
+  el('visibility').hidden=true;
   buildBracket(draw);
 }
 function resetDrawPreview() {
+  el('visibility').hidden=true;
   el('saveDraw').hidden = true;
   currentDraw = null;
   el('drawPreview').hidden = true;
