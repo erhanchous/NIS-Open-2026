@@ -55,7 +55,71 @@ function row(m,edit=false){
   <span class="meta">${cats[m.cat]}<br>${getRoundName(m.size)}</span>
   ${status(m)}<span class="go">↗</span>`,'fixture');
 }
+let comparePublic=false, compareDesk=false;
+const selectedPairs={};
+function performanceFor(matches,id){
+  let played=0,wins=0,won=0,lost=0;
+  for(const m of matches){
+    const i=m.players.indexOf(id);
+    if(i<0||m.status!=='finished'||!m.score)continue;
+    played++;
+    if(winner(m)===id)wins++;
+    won+=m.score[i];lost+=m.score[1-i];
+  }
+  return [played,wins,played-wins,won,lost,won+lost?Math.round(100*won/(won+lost)):null];
+}
+function matchTabs(desk){
+  const on=desk?compareDesk:comparePublic;
+  return '<div class="switch matchTabs" role="group" aria-label="Вкладки матчей">'+
+    choice('view',desk?'desk-list':'list',desk?'Список матчей':'Расписание',!on)+
+    choice('view',desk?'desk-h2h':'h2h','Head-to-Head',on)+'</div>';
+}
+function comparison(desk){
+  const all=(desk?games():publicGames()).filter(m=>m.cat===(desk?adminCat:filter));
+  const list=all.filter(m=>m.players.every(Boolean));
+  if(!list.length)return empty('Сравнение появится, когда в сетке определится первая пара.');
+  const key=(desk?'desk':'site')+list[0].cat;
+  const ids=[...new Set(all.flatMap(m=>m.players).filter(Boolean))].sort((a,b)=>person(a).name.localeCompare(person(b).name,'ru'));
+  const first=list.find(m=>m.status==='live')||list.find(m=>m.status==='scheduled')||list.at(-1);
+  let pair=selectedPairs[key];
+  if(!pair?.every(id=>ids.includes(id)))pair=selectedPairs[key]=[...first.players];
+  const meeting=list.find(m=>pair.every(id=>m.players.includes(id)));
+  const stats=pair.map(id=>performanceFor(list,id));
+  const encounters=list.filter(m=>m.status==='finished'&&pair.every(id=>m.players.includes(id)));
+  const vs=pair.map(id=>encounters.filter(m=>winner(m)===id).length);
+  const picker=i=>'<select aria-label="Игрок '+(i+1)+'" data-pair="'+key+'" data-side="'+i+'">'+ids.map(id=>
+    '<option value="'+esc(id)+'" '+(id===pair[i]?'selected':id===pair[1-i]?'disabled':'')+'>'+player(id)+'</option>').join('')+'</select>';
+  const metrics=['Матчи','Победы','Поражения','Выиграно геймов','Проиграно геймов','Доля выигранных геймов'];
+  return `<div class="h2h">
+    <div class="rivals">${picker(0)}<b>VS</b>${picker(1)}</div>
+    <div class="duels"><b>${vs[0]}</b><span>Личные встречи<br><small>NIS OPEN 2027</small></span><b>${vs[1]}</b></div>
+    <div class="figures">${metrics.map((label,i)=>{
+      const [a,b]=stats.map(s=>s[i]);
+      const print=n=>n==null?'—':n+(i===5?'%':'');
+      const bar=n=>n==null?0:100*n/(i===5?100:Math.max(a,b,1));
+      return `<div><b>${print(a)}</b><i style="--v:${bar(a)}%"></i><span>${label}</span><i style="--v:${bar(b)}%"></i><b>${print(b)}</b></div>`;
+    }).join('')}</div>
+    <div class="summary"><span>Статистика за турнир по завершённым матчам. Свободные проходы и технические победы исключены.</span>
+    ${meeting?act(desk?'edit':'match',meeting.id,getRoundName(meeting.size)+' · '+names[meeting.status]+' ↗'):'<strong>В сетке пока нет такой пары</strong>'}</div>
+  </div>`;
+}
+document.addEventListener('change',e=>{
+  const {pair,side}=e.target.dataset;
+  if(!pair)return;
+  selectedPairs[pair][side]=e.target.value;
+  const desk=pair.startsWith('desk');
+  if(desk)dashboard();else calendar();
+  $('[data-pair="'+pair+'"][data-side="'+side+'"]').focus({preventScroll:true});
+});
 function calendar(){
+  $('#matchViews').innerHTML=matchTabs(false);
+  $('#days').hidden=$('#stage').hidden=comparePublic;
+  $('#comparison').hidden=!comparePublic;
+  $('#scheduleCat option').disabled=comparePublic;
+  if(comparePublic&&!filter)filter=publicGames().find(m=>m.status==='live')?.cat||publicGames()[0]?.cat||'boys';
+  $('#scheduleCat').value=filter;
+  $('#comparison').innerHTML=comparePublic?comparison(false):'';
+  if(comparePublic)return;
   $('#days').innerHTML=stages.map(([d,t],i)=>choice('stage',i,'<b>'+d+'</b><span>'+t+'</span>',i===stage)).join('');
   $('#days').style.setProperty('--stage',stage);
   const matches=publicGames().filter(m=>m.day&&stageFor(m.day)===stage&&(!filter||filter===m.cat));
@@ -98,6 +162,7 @@ function detail(m){
     <p>${date(m)}　 /　 ${m.time||'Время уточняется'}<br>Корт НИШ ХБН, Караганда</p>
     ${winner(m)?'<p>Победа — '+player(winner(m))+'</p>':''}
     <div class="tools">${act('locate',m.id,'Показать в сетке →')}
+    ${m.players.every(Boolean)?act('compare',m.id,'Head-to-Head','subtle'):''}
     ${m.day&&m.time&&!winner(m)&&m.status!=='postponed'?act('ics',m.id,'В календарь ↓','subtle'):''}</div>`,cats[m.cat]+'　 /　 Демо');
 }
 function download(text,name,mime){
@@ -147,7 +212,8 @@ function dashboard(){
   const draw=state.draws[adminCat]||[], visible=state.published[adminCat];
   $('#board').innerHTML='<div class="switch">'+Object.keys(cats).map(c=>choice('adminCat',c,cats[c],adminCat===c)).join('')+'</div>'+
     '<div class="stats">'+stats.map(([s,n])=>'<div>'+s+'<b>'+n+'</b></div>').join('')+'</div>'+
-    (tab==='Сетка'?`<h3>${visible?'Сетка опубликована':'Сетка скрыта'}</h3>
+    (tab==='Матчи'?matchTabs(true):'')+
+    (tab==='Матчи'&&compareDesk?comparison(true):tab==='Сетка'?`<h3>${visible?'Сетка опубликована':'Сетка скрыта'}</h3>
     <p>Сетка в демо видна только в этом браузере. Новый состав попадёт в неё после жеребьёвки.</p>
     <div class="tools">${act('publish','',visible?'Скрыть с сайта':'Опубликовать в демо','',draw.length?'':'disabled')}
     ${act('redraw','','Новая жеребьёвка','subtle',list.length<2||list.length>64?'disabled':'')}</div>
@@ -226,6 +292,19 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('button[data-act]');if(!b)return;
   const {act:a,id}=b.dataset;
   switch(a){
+    case 'view':
+      if(id.startsWith('desk')){compareDesk=id==='desk-h2h';dashboard();}
+      else{comparePublic=id==='h2h';calendar();}
+      document.querySelector('[data-act="view"][data-id="'+id+'"]').focus({preventScroll:true});
+      break;
+    case 'compare':{
+      const m=get(id);
+      $('#modal').close();
+      if(document.fullscreenElement)await document.exitFullscreen();
+      $('#draw').classList.remove('full');syncSize();
+      filter=m.cat;selectedPairs['site'+filter]=[...m.players];comparePublic=true;
+      calendar();$('#plan').scrollIntoView();break;
+    }
     case 'stage':stage=+id;calendar();$('#stage').scrollTop=0;$('#days button[aria-pressed=true]').focus({preventScroll:true});$('#days button[aria-pressed=true]').scrollIntoView({block:'nearest',inline:'nearest'});break;
     case 'category':cat=id;bracket();break;
     case 'round':round=+id;bracket();break;

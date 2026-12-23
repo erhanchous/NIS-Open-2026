@@ -14,7 +14,7 @@
 <body>
 <header>
 <a class="logo" href="#top"><img width="39" src="mark.svg" alt="">NIS OPEN <span>демо</span></a>
-<nav><a href="#plan">Расписание</a><a href="#draw">Сетка</a><a href="#info">О турнире</a><a href="#admin">Кабинет</a></nav>
+<nav><a href="#plan">Матчи</a><a href="#draw">Сетка</a><a href="#info">О турнире</a><a href="#admin">Кабинет</a></nav>
 <button class="open" data-act="register">Подать заявку ↗</button>
 </header>
 <main id="public">
@@ -28,7 +28,8 @@
 <div id="ticker"></div>
 <section id="plan">
 <div class="eyeline"><small>Календарь • Апрель 2027</small><span>Школьный корт　 /　 Караганда</span></div>
-<div class="heading"><h2>Расписание</h2><select aria-label="Разряд в расписании" id="scheduleCat"><option value="">Все матчи</option><option value="boys">Юноши</option><option value="girls">Девушки</option></select></div>
+<div class="heading"><h2>Матчи</h2><select aria-label="Разряд матчей" id="scheduleCat"><option value="">Все матчи</option><option value="boys">Юноши</option><option value="girls">Девушки</option></select></div>
+<div id="matchViews"></div><div id="comparison" aria-live="polite"></div>
 <div id="days"></div>
 <div id="stage" aria-live="polite"></div>
 </section>

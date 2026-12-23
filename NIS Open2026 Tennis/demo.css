@@ -153,3 +153,39 @@ footer{flex-wrap:wrap;gap:18px}footer span{order:3;font-size:12px}
 .column{flex-basis:195px}.tree{padding-top:12px}
 }
 @media(max-width:370px){.logo span{display:none}.duel{font-size:12px}.fixture .status{font-size:10px}.fixture{font-size:12px}}
+
+.matchTabs{margin:18px 0 24px}
+.matchTabs button[aria-pressed=true]{background:var(--green);color:var(--paper)}
+.matchTabs button[aria-pressed=false]{border:none}
+.h2h{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#fffdf6;animation:lift .35s var(--ease)}
+.rivals,.duels{display:grid;grid-template-columns:1fr minmax(112px,24%) 1fr;align-items:center;text-align:center}
+.rivals{background:var(--green);color:var(--lime);padding:32px 6%}
+.rivals b,.duels b{font:italic 700 40px Display,Arial}
+.rivals select{cursor:pointer;min-width:0;background:transparent;color:white;font-size:clamp(16px,2vw,28px);margin:0;text-align:center;border:0;border-bottom:1px solid #ffffff66;border-radius:0;letter-spacing:-.025em;font-weight:bold}
+.rivals option{background:var(--paper);color:var(--green);font-size:16px}
+.rivals option:disabled{color:#888}
+.duels{padding:18px 6%;border-bottom:1px solid var(--line);font-weight:bold}
+.duels b{font-size:54px}
+.duels small{font-size:10px;color:var(--clay)}
+.figures{padding:16px 6%}
+.figures>div{display:grid;grid-template-columns:4em 1fr 24% 1fr 4em;text-align:center;align-items:center;padding:12px 0;font-size:15px}
+.figures b{font-size:20px;text-align:left}
+.figures b:last-child{text-align:right}
+.figures i{height:6px;background:#103e3210;border-radius:10px;overflow:hidden}
+.figures i:before{display:block;content:"";width:var(--v);height:100%;background:var(--green);animation:fillBar .6s var(--ease);transform-origin:left}
+.figures i:first-of-type{transform:scaleX(-1)}
+.figures i:last-of-type:before{background:var(--clay)}
+@keyframes fillBar{from{transform:scaleX(0)}}
+.summary{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;border-top:1px solid var(--line);padding:20px 6%;font-size:14px}
+.summary span{max-width:54ch}
+@media(max-width:760px){
+.matchTabs button{padding:10px 13px;font-size:13px}
+.rivals{grid-template-columns:1fr 32px 1fr;padding:20px 8px}
+.rivals b{font-size:23px}.rivals select{padding:9px 0;font-size:14px}
+.duels{font-size:13px}.duels b{font-size:38px}
+.figures{padding:10px 4%}
+.figures>div{font-size:13px;grid-template-columns:1fr 54% 1fr;row-gap:6px}
+.figures b{font-size:16px}.figures i{height:4px;grid-row:2;grid-column:1/4;width:49%}
+.figures i:last-of-type{justify-self:end}
+.summary{font-size:13px}
+}
