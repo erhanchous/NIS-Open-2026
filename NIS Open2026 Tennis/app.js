@@ -162,7 +162,7 @@ form.onsubmit = async event => {
 
 
 const cats={boys:'Юноши',girls:'Девушки'}, stages=season.days;
-let stage=0,filter='',cat='boys',round=32,busy=false,signature='';
+let stage=0,filter='',cat='boys',round=0,busy=false,signature='';
 let state={entries:[],draws:{boys:[],girls:[]},published:{}};
 const winner=m=>m.winner;
 const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Almaty',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
@@ -173,7 +173,7 @@ function mapMatch(r,visible){
     (day<=23?0:day<=26?1:day<=28?2:day===29?3:4):
     (r.round_size>=16?0:r.round_size===8?1:r.round_size===4?2:4);
   const safe=id=>visible.has(r.category+':'+id)?String(id):null;
-  return {id:String(r.id),cat:r.category,size:r.round_size,status:r.status,stage:slot,
+  return {id:String(r.id),cat:r.category,size:r.round_size,i:r.match_number-1,status:r.status,stage:slot,
     players:[safe(r.player1_id),safe(r.player2_id)],winner:safe(r.winner_id),
     score:['live','finished'].includes(r.status)?[r.player1_score,r.player2_score]:null,
     day,at:r.scheduled_at,court:r.court,label:day?parts.day+'.'+parts.month:'',
@@ -202,7 +202,11 @@ async function refreshMatches(){
     if(!signature&&!draws.boys.length&&draws.girls.length)cat='girls';
     signature=sig;
     const opened=$('#modal').dataset.match;
+    const scroll=$('#stage').scrollTop;
+    const offset=$('#bracket .tree')?.scrollLeft;
     render();
+    $('#stage').scrollTop=scroll;
+    if(offset && $('#bracket .tree'))$('#bracket .tree').scrollLeft=offset;
     if($('#modal').open){if(get(opened))detail(get(opened));else $('#modal').close();}
   }catch{
     $('#feed').textContent='Не удалось обновить матчи. Повторим через 30 секунд.';
@@ -234,7 +238,7 @@ function row(m,edit=false){
   return act(edit?'edit':'match',m.id,`
   <span class="when">${date(m)}<b>${m.time||'—'}</b></span>
   <span class="versus">${sides(m)}</span>
-  <span class="meta">${cats[m.cat]}<br>${getRoundName(m.size)}</span>
+  <span class="meta">${cats[m.cat]}<br> ${getRoundName(m.size)}</span>
   ${status(m)}<span class="go">↗</span>`,'fixture');
 }
 let comparePublic=false;
@@ -368,7 +372,7 @@ poster.onpointerleave=()=>{poster.style.setProperty('--x','0px');poster.style.se
 function jump(m){
   cat=m.cat;round=m.size;$('#modal').close();bracket();
   history.pushState(null,'','#draw');
-  const target=$('#bracket [data-id="'+m.id+'"]');
+  const target=$('#bracket [data-act="match"][data-id="'+m.id+'"]');
   target?.scrollIntoView({block:'center',inline:'center'});target?.focus({preventScroll:true});
 }
 document.addEventListener('click',async e=>{
@@ -388,7 +392,7 @@ document.addEventListener('click',async e=>{
       calendar();$('#plan').scrollIntoView();break;
     }
     case 'stage':stage=+id;calendar();$('#stage').scrollTop=0;$('#days button[aria-pressed=true]').focus({preventScroll:true});$('#days button[aria-pressed=true]').scrollIntoView({block:'nearest',inline:'nearest'});break;
-    case 'category':cat=id;bracket();break;
+    case 'category':cat=id;round=0;bracket();break;
     case 'round':round=+id;bracket();break;
     case 'close':$('#modal').close();break;
     case 'match':detail(get(id));break;
@@ -396,6 +400,7 @@ document.addEventListener('click',async e=>{
     case 'ics':ics(get(id));break;
     case 'expand':
       if(document.fullscreenElement)await document.exitFullscreen();
+      else if($('#draw').classList.contains('full')){$('#draw').classList.remove('full');syncSize();}
       else try{await $('#draw').requestFullscreen();}catch{$('#draw').classList.toggle('full');syncSize();}
       break;
   }

@@ -1,0 +1,118 @@
+/* Shared touch sizing, safe dialog bounds and responsive views */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+dialog{max-width:calc(100vw - 24px);max-height:90vh;max-height:90dvh;overscroll-behavior:contain;overflow:auto}
+dialog input,dialog select,.side>span,.rivals select{min-width:0;max-width:100%}
+button,a,select,summary{touch-action:manipulation}
+.side>span,.bracket-player,.admin{overflow-wrap:anywhere}
+#roundPicker{display:none}
+#drawPreview.expanded{position:fixed;inset:0;z-index:30;overflow:auto;background:var(--paper);padding:16px}
+body:has(#drawPreview.expanded){overflow:hidden}
+#scoreForm #startAt{font-size:16px;min-width:0}
+#walkoverActions{border-top:1px solid var(--line);margin-top:12px}
+#walkoverActions summary{font-size:16px}
+#walkoverActions button,#postpone,.publishName{color:var(--green);background:#e3ebdf;padding:12px 15px}
+#scoreForm button{max-width:100%}
+#scoreForm #scoreError:not(:empty){position:sticky;top:0;background:var(--paper);padding:10px}
+#playersSection .publishName{font-size:14px;min-height:44px}
+@media(max-width:900px){
+ .applications{margin-inline:0}
+ .admin{margin:30px auto;padding:0 4vw}
+ .admin .login{margin:52px auto}
+ .admin input,.admin select,dialog select,dialog input:not([type=checkbox]){font-size:16px;min-height:46px;min-width:0}
+ #dashboard .filters>*{min-width:0;flex:1 1 170px}
+ .applications table,.applications tbody{display:block}
+ .applications thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+ .applications tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:12px 6px;padding:16px;margin:12px 0;background:#fffdf7;border:1px solid var(--line);border-radius:15px}
+ .applications tbody td{display:block;border:none;padding:0;min-width:0}
+ .applications td:before{content:attr(data-label);display:block;font:12px Arial;color:#53665c;margin-bottom:3px}
+ #applicationsBody td:first-child,#playersBody td:nth-child(2){grid-column:1/-1;font:bold 18px Body,Arial;order:-1}
+ #playersBody td:first-child,#playersBody td:nth-child(4){display:none}
+ #applicationsBody td:first-child:before,#playersBody td:nth-child(2):before,.applications td:last-child:before{display:none}
+ .applications td:last-child{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}
+ .applications td:last-child button{flex:1;min-height:44px;margin:0}
+ #dashboard .stats{grid-template-columns:1fr;gap:6px;margin:16px 0}
+ #dashboard .stats>div{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;font-size:14px}
+ #dashboard .stats strong{margin:0;font-size:28px}
+ #dashboard .controls button,#drawSection>button,#scoreForm button,#visibility button,#fullscreenDraw{width:100%;margin:4px 0;min-height:46px}
+ #scoreDialog{padding:18px;width:94vw}
+ #scoreForm input{margin-bottom:4px;padding:9px}
+ #quick{display:grid;grid-template-columns:1fr 1fr;text-align:center;gap:6px}
+ #quick a{display:grid;place-items:center;padding:6px;min-height:44px;font-size:13px}
+ #roundPicker{display:block}
+ #drawSection #drawGrid{margin-top:10px}
+ .tournament-bracket{display:block;width:100%;padding:0}
+ .tournament-bracket>div{display:none;width:100%}
+ .tournament-bracket>.selected-round{display:block}
+ .bracket-slot{min-height:0;margin:14px 0}
+ .bracket-slot:after,.bracket-slot:before,.bracket-card:after,.bracket-card:before{display:none}
+ .bracket-card .bracket-player{min-height:46px;font-size:15px}
+ .champion-card{margin:18px auto}
+}
+@media(max-width:760px){
+ :root{--pad:5vw}
+ header{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 8px;padding:12px var(--pad) 4px}
+ header .logo{white-space:nowrap;font-size:clamp(19px,5.8vw,26px)}
+ header button{justify-self:end;max-width:100%;min-height:42px;padding:9px 12px;font-size:clamp(11px,3.2vw,14px)}
+ header .open:disabled{opacity:1;background:#e9e3d7;color:var(--green)}
+ header nav{grid-column:1/-1;grid-row:2;font-size:clamp(12px,3.35vw,15px)}
+ nav a{display:flex;align-items:center;min-height:44px;white-space:nowrap}
+ nav a:after{bottom:2px}
+ .copy h1{font-size:26vw;line-height:1.1}
+ .copy p{font-size:clamp(15px,4.2vw,19px)}
+ .photo img{object-position:82% 45%}
+ .eyeline{gap:8px;flex-wrap:wrap}
+ .heading select,.rivals select{font-size:16px;min-height:44px;max-width:100%}
+ .switch,.switch button,.tools button,.subtle,#close,.close{min-height:44px}
+ #close,.close{width:44px}
+ .switch{display:flex;width:100%;max-width:100%}
+ .switch button{flex:1;padding:9px 4px;font-size:13px}
+ #days{display:grid;grid-template-columns:1fr;gap:0;overflow:visible}
+ #days button{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px;min-height:48px;padding:10px 4px;white-space:normal}
+ #days button:before{display:none!important}
+ #days button[aria-pressed=true]{background:#b7402310;box-shadow:inset 3px 0 var(--clay);padding-left:12px}
+ #days b{font-size:15px;margin:0}
+ #days span{font-size:13px}
+ #stage{max-height:65vh;max-height:65dvh}
+ .fixture{grid-template-columns:1fr auto;gap:8px;align-items:center;font-size:15px}
+ .fixture .when{grid-area:1/1;display:flex;align-items:baseline;gap:8px}
+ .fixture .versus{grid-area:2/1/3/3;max-width:none;width:100%;font-size:16px}
+ .fixture .meta{grid-area:3/1/4/3}
+ .fixture .meta br{display:none}
+ 
+ .fixture .status{grid-area:1/2;justify-self:end;font-size:12px}
+ .duel{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);text-align:center}
+ .duel em{white-space:nowrap}
+ .rivals{grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr)}
+ .duels{grid-template-columns:1fr 102px 1fr}
+ .rounds{flex-wrap:wrap;gap:2px 14px}
+ .rounds button{font-size:13px;min-height:44px;padding:10px 0}
+ .tree{display:block;overflow:visible}
+ .tree .column:not(:first-child):not(.trophy),.slot:after,.slot:before{display:none}
+ .tree .column:not(:first-child)+.trophy{display:none}
+ .tree .slot{min-height:0;margin:12px 0}
+ .tree .match{min-height:96px}
+ .tree .side{font-size:16px}
+ #draw:is(:fullscreen,.full){padding-block:20px max(24px,env(safe-area-inset-bottom))}
+ .summary button{width:100%}
+ .fields{grid-template-columns:1fr}
+ .link{min-height:44px}
+}
+.duel{white-space:normal;min-width:0;overflow-wrap:anywhere}
+.duel em{white-space:nowrap}
+@media(min-width:761px){
+ .tickerBtn{display:grid;grid-template-columns:1fr minmax(0,2fr) 1fr;gap:15px}
+ .duel{position:static;transform:none;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px}
+ .more{justify-self:end}
+}
+@media(max-width:760px){
+ .duel{line-height:1.45}
+ .tickerTitle{width:100%;justify-content:center}
+ .tickerTitle>span+span{display:inline;font-size:11px}
+ .tickerBtn{gap:6px}
+ .admin .applications{margin-top:22px;padding-block:24px}
+ .admin h2{font-size:clamp(26px,7vw,34px)}
+ #dashboard .stat strong{font-size:30px}
+ .admin .controls{padding-bottom:0}
+ 
+ .admin .table-wrap{overflow:visible}
+}

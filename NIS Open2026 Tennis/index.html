@@ -32,6 +32,7 @@
 <link rel="preload" as="font" href="display.ttf" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="tour.css">
+<link rel="stylesheet" href="responsive.css?v=1">
 </head>
 <body id="top">
 <header>
@@ -41,7 +42,7 @@
 </header>
 <main id="public">
 <div class="poster">
-<div class="photo"><img src="court.png" alt="Теннисный мяч на терракотовом корте" fetchpriority="high"></div>
+<div class="photo"><picture><source media="(max-width:760px)" srcset="court-mobile.webp" type="image/webp"><img src="court.png" alt="Теннисный мяч на терракотовом корте" fetchpriority="high"></picture></div>
 <div class="copy"><small>Караганда　 /　 Весна 2027</small>
 <h1><span>NIS</span> <span>OPEN</span></h1>
 <p>Турнир по большому теннису<br>для учеников 7–12 классов НИШ</p>
@@ -85,9 +86,9 @@
 <label>Одиночный разряд<select name="category"><option value="boys">Юноши</option><option value="girls">Девушки</option></select></label>
 <label>Уровень<select name="level"><option>Начинающий</option><option>Любитель</option><option>Продвинутый</option></select></label>
 <label><input type="checkbox" name="racket"> Нужна ракетка</label>
-<p>Контакты нужны для связи с организаторами. Список заявок закрыт.</p><button id="send">Отправить заявку</button></form><p role="status" id="msg"></p></dialog>
+<p>Почта нужна организаторам для связи. Заявки закрыты от посетителей. Публичное имя согласуем отдельно.</p><button id="send">Отправить заявку</button></form><p role="status" id="msg"></p></dialog>
 
 <dialog id="modal" aria-labelledby="modalTitle"></dialog>
 
-<script src="draw.js"></script><script src="season.js"></script><script src="app.js?v=27a"></script>
+<script src="draw.js"></script><script src="season.js"></script><script src="app.js?v=27b"></script>
 </body></html>

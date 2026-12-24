@@ -15,7 +15,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="season.js"></script>
     <script src="draw.js"></script>
-    <script src="bracket.js?v=27a"></script>
+    <script src="bracket.js?v=27b"></script>
 
     <style>
         [hidden] {
@@ -340,6 +340,7 @@
 #scoreForm #finishButton,#visibility button{background:var(--clay)}
 @media(max-width:650px){#quick a{font-size:13px;padding:8px 10px}#dashboard .stats{grid-template-columns:1fr}#dashboard .stat{display:flex;align-items:center;justify-content:space-between}}
 </style>
+<link rel="stylesheet" href="responsive.css?v=1">
 </head>
 
 <body>
@@ -508,7 +509,7 @@
           <th>№</th>
           <th>Участник</th>
           <th>Категория</th>
-          <th>Посев</th>
+          <th>Посев</th><th>Имя на сайте</th>
         </tr>
       </thead>
 
@@ -538,7 +539,7 @@
   </div>
 
   <button id="generateDraw" type="button">
-    Провести тестовую жеребьёвку
+    Провести жеребьёвку
   </button>
   <button id="saveDraw" type="button" hidden>
   Сохранить жеребьёвку
@@ -577,7 +578,7 @@
     </div>
 
     <div id="visibility" hidden><p id="visibilityText"></p><button id="publishMatches" type="button"></button></div>
-    <div id="drawGrid"></div>
+    <label id="roundPicker">Раунд<select id="adminRound"></select></label><div id="drawGrid"></div>
 
   </div>
 
@@ -598,7 +599,7 @@
 
     <input
       id="score1"
-      type="number"
+      inputmode="numeric" type="number"
       min="0"
       max="99"
       required
@@ -608,7 +609,7 @@
 
     <input
       id="score2"
-      type="number"
+      inputmode="numeric" type="number"
       min="0"
       max="99"
       required
@@ -621,6 +622,11 @@
       Завершить матч
     </button>
 
+    <button type="button" id="postpone">Отложить матч</button>
+    <details id="walkoverActions"><summary>Техническая победа</summary>
+      <p>Выбери победителя при неявке соперника. Счёт учитываться не будет.</p>
+      <button type="button" id="wo1"></button><button type="button" id="wo2"></button>
+    </details>
     <button id="cancelScore" type="button">
       Отмена
     </button>
@@ -654,7 +660,7 @@ let tournament = null;
 function openScoreDialog(match) {
   if (!match.id) return;
   if (!match.player1 || !match.player2) return;
-  if (!['scheduled', 'live'].includes(match.status)) return;
+  if (!['scheduled','live','postponed','finished','walkover'].includes(match.status)) return;
   if (el('drawMode').value !== 'real') return;
 
   activeMatch = match;
@@ -671,7 +677,15 @@ function openScoreDialog(match) {
 
   el('scoreError').textContent = '';
 
+  const done=['finished','walkover'].includes(match.status);
+  el('walkoverActions').open=false;
+  el('wo1').textContent=match.player1.display_name;
+  el('wo2').textContent=match.player2.display_name;
+  el('finishButton').textContent=done?'Исправить результат':'Завершить матч';
+  el('postpone').hidden=done||match.status==='postponed';
+  el('setTime').hidden=el('startAt').parentElement.hidden=el('setLive').hidden=done;
   el('scoreDialog').showModal();
+  el('scoreDialog').scrollTop=0;
 }
 
 el('cancelScore').onclick = () => {
@@ -683,11 +697,11 @@ el('cancelScore').onclick = () => {
 async function saveProgress(live){
   const m=activeMatch, form=el('scoreForm');
   if(!m||el('finishButton').disabled||el('drawMode').value!=='real')return;
-  if(live&&!form.reportValidity())return;
+  if(live===true&&!form.reportValidity())return;
   const start=el('startAt').value;
   if(!live&&!start){el('scoreError').textContent='Выбери дату и время.';return;}
-  const patch=live?{status:'live',player1_score:+el('score1').value,player2_score:+el('score2').value}:
-    {scheduled_at:new Date(start+'+05:00').toISOString()};
+  const patch=live==='postpone'?{status:'postponed',scheduled_at:null}:live?{status:'live',player1_score:+el('score1').value,player2_score:+el('score2').value}:
+    {scheduled_at:new Date(start+'+05:00').toISOString(),...(m.status==='postponed'?{status:'scheduled'}:{})};
   const buttons=form.querySelectorAll('button');
   buttons.forEach(b=>b.disabled=true);
   try{
@@ -701,6 +715,7 @@ async function saveProgress(live){
 }
 el('setTime').onclick=()=>saveProgress(false);
 el('setLive').onclick=()=>saveProgress(true);
+el('postpone').onclick=()=>{if(confirm('Снять время начала и отложить матч? Текущий счёт сохранится.'))saveProgress('postpone')};
 
 function configurePublication(category,rows){
   const button=el('publishMatches'), visible=rows.some(m=>m.is_published);
@@ -751,39 +766,33 @@ el('scoreForm').onsubmit = async event => {
 
   if (!confirmed) return;
 
-  button.disabled = true;
-  el('setLive').disabled=el('setTime').disabled=true;
-  el('cancelScore').disabled = true;
-  button.textContent = 'Сохраняем...';
-
-  try {
-    const { error } = await db.rpc('finish_match', {
-      p_match_id: match.id,
-      p_score1: score1,
-      p_score2: score2
-    });
-
-    if (error) throw error;
-
-    el('scoreDialog').close();
-    activeMatch = null;
-
-    el('loadDraw').click();
-
-  } catch (error) {
-    console.error(error);
-
-    el('scoreError').textContent =
-      'Не удалось подтвердить результат. Перезагрузите сетку.';
-
-  } finally {
-    button.disabled = false;
-    el('setLive').disabled=el('setTime').disabled=false;
-    el('cancelScore').disabled = false;
-    button.textContent = 'Завершить матч';
-  }
+  await recordResult('finished',score1,score2,null);
 };
-
+for(const i of [1,2])el('wo'+i).onclick=()=>{
+  const player=activeMatch?.['player'+i];
+  if(player&&confirm('Засчитать техническую победу игроку «'+player.display_name+'»?'))recordResult('walkover',0,0,player.id);
+};
+async function recordResult(kind,a,b,winner){
+  const m=activeMatch;
+  if(!m||el('finishButton').disabled||el('drawMode').value!=='real')return;
+  const buttons=el('scoreForm').querySelectorAll('button');
+  buttons.forEach(btn=>btn.disabled=true);
+  try{
+    const {error}=await db.rpc('director_result',{
+      p_id:m.id,p_a:m.player1.id,p_b:m.player2.id,p_status:m.status,
+      p_old1:m.score1,p_old2:m.score2,p_previous:m.winner?.id??null,
+      p_kind:kind,p_score1:a,p_score2:b,p_winner:winner
+    });
+    if(error)throw error;
+    el('scoreDialog').close();
+    activeMatch=null;
+    el('loadDraw').click();
+  }catch(e){
+    el('scoreError').textContent=e.message==='Next match locked'?
+      'Смена победителя заблокирована. Проверь следующий матч.':'Не удалось подтвердить результат. Обнови сетку.';
+    el('scoreError').scrollIntoView({block:'nearest'});
+  }finally{buttons.forEach(btn=>btn.disabled=false);}
+}
 el('scoreDialog').oncancel = event => {
   if (el('finishButton').disabled) {
     event.preventDefault();
@@ -873,6 +882,7 @@ el('scoreDialog').oncancel = event => {
 
   button.disabled = true;
 
+  const previousRound=el('drawMode').value==='real'?el('adminRound').value:'';
   el('drawMode').value = 'real';
   resetDrawPreview();
 
@@ -975,6 +985,10 @@ el('scoreDialog').oncancel = event => {
     el('drawMatches').textContent = playerCount - 1;
 
     renderBracket();
+    if(previousRound && Number(previousRound)<rounds.length){
+      el('adminRound').value=previousRound;
+      el('adminRound').onchange();
+    }
 
     message.style.color = '#167347';
     message.textContent = 'Сетка загружена из базы данных.';
@@ -989,26 +1003,15 @@ el('scoreDialog').oncancel = event => {
     button.disabled = false;
   }
 };
-    el('fullscreenDraw').onclick = async () => {
-  try {
-    if (!document.fullscreenElement) {
-      await el('drawPreview').requestFullscreen();
-    } else {
-      await document.exitFullscreen();
-    }
-  } catch {
-    el('drawMessage').textContent =
-      'Полноэкранный режим недоступен.';
-  }
-};
-
-document.addEventListener('fullscreenchange', () => {
-  el('fullscreenDraw').textContent =
-    document.fullscreenElement
-      ? '✕ Выйти из полноэкранного режима'
-      : '⛶ На весь экран';
+function togglePreview(){
+  const large=el('drawPreview').classList.toggle('expanded');
+  el('fullscreenDraw').textContent=large?'Свернуть сетку':'⛶ На весь экран';
+  el('drawPreview').scrollTop=0;
+}
+el('fullscreenDraw').onclick=togglePreview;
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!el('scoreDialog').open&&el('drawPreview').classList.contains('expanded'))togglePreview();
 });
-
 function getDemoPlayers() {
   const demo = [];
 
@@ -1052,6 +1055,8 @@ function renderDraw(draw) {
   buildBracket(draw);
 }
 function resetDrawPreview() {
+  if(el('drawPreview').classList.contains('expanded'))togglePreview();
+  el('adminRound').replaceChildren();
   el('visibility').hidden=true;
   el('saveDraw').hidden = true;
   currentDraw = null;
@@ -1091,7 +1096,7 @@ el('generateDraw').onclick = () => {
 async function loadPlayers() {
   const { data, error } = await db
     .from('players')
-    .select('id, tournament_id, display_name, category, seed')
+    .select('id, tournament_id, display_name, category, seed, is_published')
     .eq('tournament_id', tournament.id)
     .order('seed', {
       ascending: true,
@@ -1150,14 +1155,33 @@ function renderPlayers() {
       player.seed ? `№${player.seed}` : '—'
     ];
 
-    values.forEach(value => {
+    values.forEach((value,i) => {
       const cell = document.createElement('td');
+      cell.dataset.label=body.closest('table').tHead.rows[0].cells[i].textContent;
 
       cell.textContent = value;
 
       row.appendChild(cell);
     });
 
+    const cell = row.insertCell();
+    const toggle = document.createElement('button');
+    toggle.type='button';
+    toggle.className='publishName';
+    toggle.textContent=player.is_published?'Скрыть имя':'Показать имя';
+    toggle.onclick=async()=>{
+      const visible=player.is_published;
+      if(!confirm(visible?'Скрыть имя на сайте?':'Имя «'+player.display_name+'» станет общедоступным, даже если сетка скрыта. Публикация согласована?'))return;
+      toggle.disabled=true;
+      try {
+        const {error}=await db.from('players').update({is_published:!visible})
+          .eq('id',player.id).eq('tournament_id',tournament.id).eq('is_published',visible).select('id').single();
+        if(error)throw error;
+        await loadPlayers();
+      }catch{alert('Не удалось подтвердить изменение. Обнови данные.');}
+      finally{toggle.disabled=false;}
+    };
+    cell.append(toggle);
     body.appendChild(row);
   });
 }
@@ -1253,8 +1277,9 @@ function renderApplications() {
       '—'
     ];
 
-    values.forEach(value => {
+    values.forEach((value,i) => {
       const cell = document.createElement('td');
+      cell.dataset.label=body.closest('table').tHead.rows[0].cells[i].textContent;
       cell.textContent = value;
       row.appendChild(cell);
     });

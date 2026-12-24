@@ -138,6 +138,8 @@ function renderBracket() {
 
         if (player) {
           item.textContent = player.display_name;
+          if(match.status==='postponed' && index===0)item.textContent+=' · Перенос';
+          if(match.status==='walkover' && match.winner?.id===player.id)item.textContent+=' · Тех. победа';
 
 if (['live','finished'].includes(match.status)) {
   const score = index === 0
@@ -165,7 +167,7 @@ if (['live','finished'].includes(match.status)) {
   match.id &&
   match.player1 &&
   match.player2 &&
-  ['scheduled', 'live'].includes(match.status) &&
+  ['scheduled','live','postponed','finished','walkover'].includes(match.status) &&
   typeof openScoreDialog === 'function'
 ) {
   item.disabled = false;
@@ -225,6 +227,15 @@ if (['live','finished'].includes(match.status)) {
 
   bracket.appendChild(championColumn);
 
+  const picker=document.getElementById('adminRound');
+  const current=picker.value;
+  picker.replaceChildren(...bracketRounds.map((r,i)=>new Option(getRoundName(r.length*2),String(i))));
+  picker.value=current && Number(current)<bracketRounds.length?current:'0';
+  picker.onchange=()=>{
+    [...bracket.children].forEach((col,i)=>col.classList.toggle('selected-round',
+      Math.min(i,bracketRounds.length-1)===Number(picker.value)));
+  };
+  picker.onchange();
   container.appendChild(bracket);
 
   container.scrollLeft = scrollPosition;
